@@ -13,17 +13,26 @@ export function init(elementId, dotNetHelper) {
         return;
     }
 
-    audioEl.addEventListener("playing", () => dotNetRef.invokeMethodAsync("OnStatusChanged", "live"));
-    audioEl.addEventListener("waiting", () => dotNetRef.invokeMethodAsync("OnStatusChanged", "buffering"));
+    audioEl.addEventListener("playing", () => {
+        // Audio is flowing again: a retry scheduled by an earlier stall would only interrupt it.
+        ownPause = false;
+        attemptDropped = false;
+        retries = 0;
+        clearTimeout(retryTimer);
+        notifyStatus("live");
+    });
+    audioEl.addEventListener("waiting", () => notifyStatus("buffering"));
     audioEl.addEventListener("pause", () => {
-        // Only a pause from outside the app (OS, headphones) counts: not a failed load, a pending retry,
-        // a stale event from before a newer play(), or our own pause() (Blazor already shows that).
-        if (audioEl.error || attemptDropped || !audioEl.paused || !wantPlaying) return;
+        // Only a pause from outside the app (OS, headphones) counts: not a failed load, a live stream
+        // that ended (the server hung up), or one we caused ourselves via pause()/load()/hls.destroy(),
+        // whose event can arrive late, after a newer play() has started.
+        if (ownPause || audioEl.error || audioEl.ended || !audioEl.paused || !wantPlaying) return;
         wantPlaying = false;
         clearTimeout(retryTimer);
         notifyStatus("paused");
     });
-    audioEl.addEventListener("playing", () => { retries = 0; });
+    // A live stream has no end: "ended" means the connection closed, so reconnect.
+    audioEl.addEventListener("ended", () => handleDrop());
     audioEl.addEventListener("error", () => handleDrop());
     audioEl.addEventListener("stalled", () => { if (audioEl.readyState < 3) handleDrop(); });
 }
@@ -36,6 +45,8 @@ let retryTimer = null;
 let hls = null;
 // One failed load raises several signals (error event, rejected play(), stalled); count it once.
 let attemptDropped = false;
+// Set whenever we pause/reload the element ourselves; cleared once audio is playing again.
+let ownPause = false;
 const MAX_RETRIES = 3;
 
 function handleDrop() {
@@ -71,6 +82,7 @@ function notifyStatus(status) {
 
 function clearSource() {
     if (!audioEl) return;
+    ownPause = true;
     if (hls) { hls.destroy(); hls = null; }
     audioEl.pause();
     audioEl.removeAttribute("src");
@@ -79,6 +91,7 @@ function clearSource() {
 
 function startNativePlayback(sourceUrl) {
     if (!audioEl) return;
+    ownPause = true;
     if (hls) { hls.destroy(); hls = null; }
     attemptDropped = false;
 
@@ -91,19 +104,27 @@ function startNativePlayback(sourceUrl) {
             hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) handleDrop(); });
             hls.loadSource(sourceUrl);
             hls.attachMedia(audioEl);
-            audioEl.play().catch(dropUnlessAborted);
+            audioEl.play().catch(onPlayRejected);
         }).catch(() => handleDrop());
         return;
     }
 
     audioEl.src = sourceUrl;
     audioEl.load();
-    audioEl.play().catch(dropUnlessAborted);
+    audioEl.play().catch(onPlayRejected);
 }
 
-// AbortError means a newer load/pause superseded this play(), not that the stream failed.
-function dropUnlessAborted(err) {
-    if (err?.name !== "AbortError") handleDrop();
+function onPlayRejected(err) {
+    // AbortError means a newer load/pause superseded this play(), not that the stream failed.
+    if (err?.name === "AbortError") return;
+    // The browser blocked playback without a user gesture; retrying can't help, a tap on play will.
+    if (err?.name === "NotAllowedError") {
+        wantPlaying = false;
+        clearTimeout(retryTimer);
+        notifyStatus("paused");
+        return;
+    }
+    handleDrop();
 }
 
 export function play(streamUrl, useNinarProxy) {
