@@ -1549,7 +1549,6 @@ html, body {
     box-shadow: 0 6px 14px color-mix(in srgb, var(--tint) 35%, transparent);
 }
 
-.station-tile-play { width: 18px; height: 18px; fill: currentColor; margin-inline-start: -2px; }
 .station-tile-state .nxt-icon { width: 19px; height: 19px; }
 
 .station-fav {
@@ -1567,7 +1566,6 @@ html, body {
 .station-fav .nxt-icon { width: 20px; height: 20px; }
 .station-fav:hover { color: #f5a623; }
 .station-fav.on { color: #f5a623; }
-.station-fav.on .nxt-icon { fill: currentColor; }
 
 .mini-eq {
     display: flex;
@@ -1674,8 +1672,7 @@ html, body {
 }
 
 .mini-player-toggle:active { transform: scale(.93); }
-.mini-player-toggle svg { width: 22px; height: 22px; fill: currentColor; }
-.mini-player-toggle .nxt-icon { fill: none; }
+.mini-player-toggle .nxt-icon { width: 22px; height: 22px; }
 
 /* Full player sheet: slides up over the list; dark and tinted with the station's colour in both themes. */
 .full-player {
@@ -1808,6 +1805,28 @@ html, body {
 }
 
 .ios-sleep-btn .nxt-icon { width: 15px; height: 15px; }
+
+/* Line icons (NxtIcon) in controls and text buttons */
+.ios-play-btn .nxt-icon { width: 32px; height: 32px; }
+.ios-step-btn .nxt-icon { width: 26px; height: 26px; }
+.ios-toast-wa-btn,
+.back-link,
+.ios-nav-back,
+.ios-nav-next,
+.ios-nav-done {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.ios-toast-wa-btn .nxt-icon { width: 15px; height: 15px; }
+.back-link .nxt-icon,
+.ios-nav-back .nxt-icon,
+.ios-nav-next .nxt-icon,
+.ios-nav-done .nxt-icon { width: 17px; height: 17px; }
+.tab-badge-icon { display: inline-grid; }
+.tab-badge-icon .nxt-icon { width: 18px; height: 18px; }
+.ios-onboarding-icon .nxt-icon { width: 22px; height: 22px; }
 
 /* Keep the share toast above the now-playing bar. */
 .ios-toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }

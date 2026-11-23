@@ -17,7 +17,7 @@
             </div>
             <nav class="radio-hero-actions" aria-label="أدوات الراديو">
                 <a href="ai" class="radio-hero-btn" title="المساعد الذكي" aria-label="المساعد الذكي"><NxtIcon Name="sparkles" /></a>
-                <button type="button" class="radio-hero-btn" @onclick="OnShareClicked" title="مشاركة التطبيق" aria-label="مشاركة التطبيق">@LineIcon(ShareIcon)</button>
+                <button type="button" class="radio-hero-btn" @onclick="OnShareClicked" title="مشاركة التطبيق" aria-label="مشاركة التطبيق"><NxtIcon Name="share" /></button>
                 <a href="settings" class="radio-hero-btn" title="الإعدادات" aria-label="الإعدادات"><NxtIcon Name="settings" /></a>
             </nav>
         </div>
@@ -64,17 +64,17 @@
                             }
                             else if (st.IsLiveStream)
                             {
-                                <svg viewBox="0 0 24 24" class="station-tile-play"><polygon points="8,5 19,12 8,19" /></svg>
+                                <NxtIcon Name="play" CssClass="is-filled" />
                             }
                             else
                             {
-                                @LineIcon(ExternalIcon)
+                                <NxtIcon Name="external-link" />
                             }
                         </span>
                     </button>
                     <button type="button" class="station-fav @(isFav ? "on" : "")" @onclick="() => ToggleFavorite(st.Id)"
                             aria-label="@(isFav ? $"إزالة {st.Name} من المفضلة" : $"إضافة {st.Name} إلى المفضلة")" aria-pressed="@(isFav ? "true" : "false")">
-                        @LineIcon(StarIcon)
+                        <NxtIcon Name="star" CssClass="@(isFav ? "is-filled" : "")" />
                     </button>
                 </li>
             }
@@ -91,7 +91,7 @@
                 }
                 else
                 {
-                    @LineIcon(RadioIcon)
+                    <NxtIcon Name="radio" />
                 }
             </span>
             <span class="mini-player-text">
@@ -104,17 +104,17 @@
             <button type="button" class="mini-player-toggle" @onclick="TogglePlay" aria-label="@(isPlaying ? "إيقاف مؤقت" : "تشغيل")">
                 @if (isPlaying)
                 {
-                    <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.5" /><rect x="14" y="4" width="4" height="16" rx="1.5" /></svg>
+                    <NxtIcon Name="pause" CssClass="is-filled" />
                 }
                 else
                 {
-                    <svg viewBox="0 0 24 24"><polygon points="7,4 20,12 7,20" /></svg>
+                    <NxtIcon Name="play" CssClass="is-filled" />
                 }
             </button>
         }
         else
         {
-            <button type="button" class="mini-player-toggle" @onclick="OpenPlayer" aria-label="فتح @DisplayName">@LineIcon(ExternalIcon)</button>
+            <button type="button" class="mini-player-toggle" @onclick="OpenPlayer" aria-label="فتح @DisplayName"><NxtIcon Name="external-link" /></button>
         }
     </div>
 
@@ -122,7 +122,7 @@
     <section class="full-player @(playerOpen ? "open" : "")" style="--tint: @CurrentTint" role="dialog" aria-modal="true"
              aria-label="المشغّل: @DisplayName" aria-hidden="@(playerOpen ? "false" : "true")" inert="@(!playerOpen)">
         <header class="full-player-bar">
-            <button type="button" class="full-player-icon-btn" @onclick="ClosePlayer" aria-label="إغلاق المشغّل">@LineIcon(ChevronDownIcon)</button>
+            <button type="button" class="full-player-icon-btn" @onclick="ClosePlayer" aria-label="إغلاق المشغّل"><NxtIcon Name="chevron-down" /></button>
             @if (IsLiveStream)
             {
                 <span class="ios-status-pill @statusClass">@statusText</span>
@@ -150,7 +150,7 @@
                     }
                     else
                     {
-                        @LineIcon(RadioIcon)
+                        <NxtIcon Name="radio" />
                     }
                 </div>
                 <div class="ios-station-main">
@@ -223,19 +223,16 @@
                             <p>تعذّر عرض موقع @CurrentStation.Name هنا.</p>
                         </div>
                     }
-                    <a class="ios-embed-open" href="@CurrentStation.Href" target="_blank" rel="noopener noreferrer">فتح الموقع في صفحة جديدة @LineIcon(ExternalIcon)</a>
+                    <a class="ios-embed-open" href="@CurrentStation.Href" target="_blank" rel="noopener noreferrer">فتح الموقع في صفحة جديدة <NxtIcon Name="external-link" /></a>
                 </section>
             }
 
             <!-- Audio Player Controls -->
             <section class="ios-controls-section">
-                <div class="ios-playback-row">
-                    <!-- Previous Station -->
+                <!-- Media controls are not mirrored in RTL: previous on the left, next on the right. -->
+                <div class="ios-playback-row" dir="ltr">
                     <button type="button" class="ios-step-btn" @onclick="PrevStation" aria-label="المحطة السابقة">
-                        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
-                            <polygon points="11,18 2,12 11,6" />
-                            <polygon points="22,18 13,12 22,6" />
-                        </svg>
+                        <NxtIcon Name="skip-back" CssClass="is-filled" />
                     </button>
 
                     <!-- Big Play/Pause / Launch Button -->
@@ -245,21 +242,7 @@
                                 class="ios-play-btn @(isPlaying ? "playing" : "")"
                                 @onclick="TogglePlay"
                                 aria-label="@(isPlaying ? "إيقاف مؤقت" : "تشغيل")">
-                            @if (isPlaying)
-                            {
-                                <!-- Pause Bars -->
-                                <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor">
-                                    <rect x="6" y="4" width="4" height="16" rx="1.5" />
-                                    <rect x="14" y="4" width="4" height="16" rx="1.5" />
-                                </svg>
-                            }
-                            else
-                            {
-                                <!-- Play Triangle -->
-                                <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" style="transform: translateX(-1px);">
-                                    <polygon points="7,4 20,12 7,20" />
-                                </svg>
-                            }
+                            <NxtIcon Name="@(isPlaying ? "pause" : "play")" CssClass="is-filled" />
                         </button>
                     }
                     else
@@ -268,16 +251,12 @@
                                 class="ios-play-btn external"
                                 @onclick="OpenExternalStation"
                                 aria-label="فتح البث الرسمي لـ @CurrentStation?.Name">
-                            @LineIcon(ExternalIcon)
+                            <NxtIcon Name="external-link" />
                         </button>
                     }
 
-                    <!-- Next Station -->
                     <button type="button" class="ios-step-btn" @onclick="NextStation" aria-label="المحطة التالية">
-                        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
-                            <polygon points="13,18 22,12 13,6" />
-                            <polygon points="2,18 11,12 2,6" />
-                        </svg>
+                        <NxtIcon Name="skip-forward" CssClass="is-filled" />
                     </button>
                 </div>
 
@@ -301,7 +280,7 @@
 
                 <!-- Volume Control Bar -->
                 <div class="ios-volume-container" dir="ltr">
-                    <span class="ios-vol-icon min">@LineIcon(VolumeLowIcon)</span>
+                    <span class="ios-vol-icon min"><NxtIcon Name="volume-1" /></span>
                     <input type="range"
                            class="ios-volume-slider"
                            min="0"
@@ -309,11 +288,11 @@
                            value="@volume"
                            aria-label="مستوى الصوت"
                            @oninput="OnVolumeChanged" />
-                    <span class="ios-vol-icon max">@LineIcon(VolumeHighIcon)</span>
+                    <span class="ios-vol-icon max"><NxtIcon Name="volume-2" /></span>
                 </div>
 
                 <button type="button" class="ios-sleep-btn @(sleepMinutes > 0 ? "on" : "")" @onclick="CycleSleepTimer">
-                    @LineIcon(MoonIcon)
+                    <NxtIcon Name="moon" />
                     @(sleepMinutes > 0 ? $"مؤقت النوم: {sleepMinutes} دقيقة" : "مؤقت النوم")
                 </button>
             </section>
@@ -330,7 +309,7 @@
     <div class="ios-toast" role="alert">
         <span>@shareToastMessage</span>
         <a class="ios-toast-wa-btn" href="@whatsappShareUrl" target="_blank" rel="noopener noreferrer">
-            مشاركة في واتساب 💬
+            <NxtIcon Name="message-circle" /> مشاركة في واتساب
         </a>
     </div>
 }
@@ -340,7 +319,7 @@
 {
     <div class="ios-onboarding-backdrop" role="presentation">
         <section class="ios-onboarding" role="dialog" aria-modal="true" aria-labelledby="ios-onboarding-title">
-            <span class="ios-onboarding-icon" aria-hidden="true">↥</span>
+            <span class="ios-onboarding-icon" aria-hidden="true"><NxtIcon Name="share" /></span>
             <h2 id="ios-onboarding-title">أضف راديو سوريا إلى الشاشة الرئيسية</h2>
             <p>للوصول السريع إلى التطبيق من هاتفك:</p>
             <ol>
@@ -723,19 +702,6 @@
         if (!st.IsLiveStream) playerOpen = true;
         else if (!isPlaying) await TogglePlay();
     }
-
-    // Line icons in the Nxt.UI stroke style (shapes from Lucide, ISC licence) that NxtIcon doesn't ship.
-    private static RenderFragment LineIcon(string paths) => builder =>
-        builder.AddMarkupContent(0, $"<svg class=\"nxt-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">{paths}</svg>");
-
-    private const string ShareIcon = "<path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\"/><polyline points=\"16 6 12 2 8 6\"/><line x1=\"12\" x2=\"12\" y1=\"2\" y2=\"15\"/>";
-    private const string StarIcon = "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>";
-    private const string ChevronDownIcon = "<path d=\"m6 9 6 6 6-6\"/>";
-    private const string ExternalIcon = "<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>";
-    private const string RadioIcon = "<path d=\"M4.9 19.1C1 15.2 1 8.8 4.9 4.9\"/><path d=\"M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5\"/><path d=\"M19.1 4.9C23 8.8 23 15.1 19.1 19\"/>";
-    private const string VolumeLowIcon = "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/>";
-    private const string VolumeHighIcon = "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>";
-    private const string MoonIcon = "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>";
 
     private sealed record ShareResult(bool Success, string Method);
 

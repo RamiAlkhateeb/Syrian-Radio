@@ -4,7 +4,7 @@
 
 <main class="install-page" lang="ar" dir="rtl">
     <div class="install-header">
-        <a class="back-link" href="/about">← عودة للمعلومات</a>
+        <a class="back-link" href="settings"><NxtIcon Name="chevron-right" /> رجوع للإعدادات</a>
         <h1 class="install-title">إضافة التطبيق إلى الشاشة الرئيسية</h1>
         <p class="install-subtitle">استمع إلى محطاتك المفضلة بنقرة واحدة من شاشة هاتفك الرئيسية بدون الحاجة لفتح المتصفح في كل مرة.</p>
 
@@ -15,7 +15,7 @@
                     role="tab"
                     aria-selected="@(platform == "ios")"
                     @onclick='() => SetPlatform("ios")'>
-                <span class="tab-badge-icon">🍎</span>
+                <span class="tab-badge-icon"><NxtIcon Name="apple" /></span>
                 <span>آيفون (Safari)</span>
             </button>
             <button type="button"
@@ -23,7 +23,7 @@
                     role="tab"
                     aria-selected="@(platform == "android")"
                     @onclick='() => SetPlatform("android")'>
-                <span class="tab-badge-icon">🤖</span>
+                <span class="tab-badge-icon"><NxtIcon Name="bot" /></span>
                 <span>أندرويد (Chrome)</span>
             </button>
         </div>
@@ -70,7 +70,7 @@
             <div class="ios-carousel-actions">
                 @if (CurrentStep > 0)
                 {
-                    <button type="button" class="ios-nav-back" @onclick="GoBack">السابق ←</button>
+                    <button type="button" class="ios-nav-back" @onclick="GoBack"><NxtIcon Name="chevron-right" /> السابق</button>
                 }
                 else
                 {
@@ -79,11 +79,11 @@
 
                 @if (CurrentStep < ActiveSlides.Count - 1)
                 {
-                    <button type="button" class="ios-nav-next" @onclick="GoNext">التالي ◀</button>
+                    <button type="button" class="ios-nav-next" @onclick="GoNext">التالي <NxtIcon Name="chevron-left" /></button>
                 }
                 else
                 {
-                    <a class="ios-nav-done" href="/">ابدأ الاستماع الآن 🎧</a>
+                    <a class="ios-nav-done" href="/">ابدأ الاستماع الآن <NxtIcon Name="headphones" /></a>
                 }
             </div>
         </div>
