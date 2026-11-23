@@ -11,6 +11,25 @@
     --border: var(--nxt-border);
     --accent-rgb: var(--nxt-accent-rgb);
     --app-font: var(--nxt-font);
+
+    /* The logo's maroon and cream. */
+    --brand-maroon: #8c1d40;
+    --brand-maroon-deep: #4a0b1f;
+    --brand-night: #22050f;
+    --brand-cream: #fff2df;
+
+    /* Radio's family accent is its logo maroon (Nxt.UI lets apps override only --nxt-accent*). */
+    --nxt-accent: #8c1d40;
+    --nxt-accent-rgb: 140, 29, 64;
+    --nxt-accent-hover: #6e1431;
+    --nxt-accent-soft: rgba(140, 29, 64, .1);
+}
+
+:root[data-theme="dark"] {
+    --nxt-accent: #d2557a;
+    --nxt-accent-rgb: 210, 85, 122;
+    --nxt-accent-hover: #e07595;
+    --nxt-accent-soft: rgba(210, 85, 122, .18);
 }
 
 *,
@@ -67,7 +86,6 @@ html, body {
     max-width: 1120px;
     margin: 0 auto;
 }
-
 
 .directory-header {
     text-align: center;
@@ -739,76 +757,8 @@ html, body {
 }
 
 /* ==========================================================================
-   iOS Radio Home Page — Minimalist Light Radio Receiver
+   Full player: station display, FM tuner, controls (styled for the dark tinted sheet below)
    ========================================================================== */
-.ios-radio-screen {
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: var(--bg);
-    padding: calc(16px + env(safe-area-inset-top, 0px))
-             calc(16px + env(safe-area-inset-right, 0px))
-             calc(20px + env(safe-area-inset-bottom, 0px))
-             calc(16px + env(safe-area-inset-left, 0px));
-}
-
-.ios-radio-container {
-    width: min(100%, 390px);
-    background: var(--nxt-card);
-    border-radius: 36px;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-    padding: 24px 20px 28px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    position: relative;
-    overflow: hidden;
-}
-
-@media (max-width: 440px) {
-    .ios-radio-container {
-        border-radius: 28px;
-        padding: 20px 16px 24px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
-    }
-}
-
-/* Top bar: Brand + Status */
-.ios-radio-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.ios-brand-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 700;
-    font-size: 0.88rem;
-    color: var(--nxt-text-2);
-}
-
-.ios-live-indicator {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--nxt-border);
-    transition: background 0.3s ease;
-}
-
-.ios-live-indicator.active {
-    background: #34c759;
-    box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.25);
-    animation: livePulse 1.8s infinite;
-}
-
-@keyframes livePulse {
-    0%, 100% { box-shadow: 0 0 0 2px rgba(52, 199, 89, 0.2); }
-    50% { box-shadow: 0 0 0 6px rgba(52, 199, 89, 0); }
-}
 
 .ios-status-pill {
     font-size: 0.72rem;
@@ -898,70 +848,11 @@ html, body {
     margin-left: 4px;
 }
 
-.ios-station-display.compact .ios-other-stations-btn {
-    font-size: 0.9rem;
-    padding: 2px 10px;
-}
-
 .ios-station-desc {
     font-size: 0.95rem;
     color: var(--nxt-text-2);
     margin: 0 0 16px 0;
     text-align: center;
-}
-
-.ios-other-stations-btn {
-    background: none;
-    border: none;
-    color: var(--brand-red-bright);
-    font-size: 1.05rem;
-    font-weight: 600;
-    cursor: pointer;
-    padding: 4px 12px;
-    border-radius: 8px;
-    transition: opacity 0.2s ease, transform 0.15s ease;
-}
-
-.ios-other-stations-btn:hover {
-    opacity: 0.8;
-    transform: translateY(-1px);
-}
-
-.ios-other-stations-btn:active {
-    transform: translateY(0);
-}
-
-/* Middle Toolbar: [...], [Station List], [Share] */
-.ios-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 36px;
-    margin: 2px 0 4px;
-}
-
-.ios-tool-btn {
-    background: none;
-    border: none;
-    color: var(--brand-red-bright);
-    cursor: pointer;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    transition: transform 0.15s ease, background 0.15s ease;
-}
-
-.ios-tool-btn:hover {
-    background: rgba(var(--accent-rgb), 0.08);
-    transform: scale(1.08);
-}
-
-.ios-tool-btn:active {
-    transform: scale(0.94);
 }
 
 /* FM Frequency Tuner Scale */
@@ -1339,163 +1230,6 @@ html, body {
     cursor: pointer;
 }
 
-/* Stations Bottom Sheet Modal */
-.ios-sheet-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 120;
-    background: rgba(0, 0, 0, 0.42);
-    backdrop-filter: blur(4px);
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    animation: fadeIn 0.2s ease-out;
-}
-
-.ios-stations-sheet {
-    width: min(100%, 460px);
-    background: var(--nxt-card);
-    border-radius: 28px 28px 0 0;
-    padding: 12px 20px 32px;
-    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.15);
-    max-height: 80vh;
-    overflow-y: auto;
-    animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ios-sheet-grabber {
-    width: 36px;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--nxt-border);
-    margin: 4px auto 14px;
-}
-
-.ios-sheet-title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-}
-
-.ios-sheet-title-row h2 {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--text);
-}
-
-.ios-sheet-close {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: var(--nxt-inset);
-    border: none;
-    color: var(--nxt-text-2);
-    font-size: 13px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    transition: background 0.15s ease;
-}
-
-.ios-sheet-close:hover {
-    background: var(--nxt-border);
-}
-
-.ios-stations-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.ios-station-item {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 14px;
-    border-radius: 16px;
-    background: var(--nxt-inset);
-    border: 1px solid var(--border);
-    cursor: pointer;
-    transition: all 0.18s ease;
-}
-
-.ios-station-item:hover {
-    background: var(--nxt-inset);
-    border-color: rgba(var(--accent-rgb), 0.3);
-}
-
-.ios-station-item.active {
-    background: rgba(var(--accent-rgb), 0.06);
-    border-color: var(--brand-red-bright);
-}
-
-.ios-station-item-logo {
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
-    object-fit: contain;
-    background: var(--nxt-card);
-    padding: 4px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-    flex-shrink: 0;
-}
-
-.ios-station-item-info {
-    flex: 1;
-    text-align: right;
-}
-
-.ios-station-item-title-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.ios-station-item-name {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--nxt-text);
-}
-
-.ios-station-item-badge {
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 6px;
-    background: var(--nxt-border);
-    color: var(--nxt-text-2);
-}
-
-.ios-station-item-desc {
-    font-size: 0.8rem;
-    color: var(--nxt-text-2);
-    display: block;
-    margin-top: 2px;
-}
-
-.ios-item-btn {
-    font-size: 0.82rem;
-    font-weight: 700;
-    padding: 6px 12px;
-    border-radius: 10px;
-    display: inline-block;
-    white-space: nowrap;
-}
-
-.ios-item-btn.live {
-    background: var(--brand-red-bright);
-    color: white;
-}
-
-.ios-item-btn.external {
-    background: var(--nxt-border);
-    color: var(--nxt-text);
-}
-
 /* Toast Notification */
 .ios-toast {
     position: fixed;
@@ -1541,19 +1275,6 @@ html, body {
     to { transform: translate(-50%, 0); opacity: 1; }
 }
 
-
-.ios-fav-btn {
-    background: none;
-    border: none;
-    font-size: 1.4rem;
-    line-height: 1;
-    color: var(--nxt-text-2);
-    cursor: pointer;
-    padding: 6px;
-}
-
-.ios-fav-btn.on { color: #f5a623; }
-
 .ios-sleep-btn {
     display: block;
     margin: 12px auto 0;
@@ -1569,4 +1290,546 @@ html, body {
 .ios-sleep-btn.on {
     color: var(--brand-red-bright);
     border-color: var(--brand-red-bright);
+}
+
+/* ==========================================================================
+   Home: branded header, station cards, now-playing bar, full player sheet
+   ========================================================================== */
+.radio-app {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--nxt-page);
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+
+.radio-app.player-open {
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.radio-hero {
+    position: relative;
+    overflow: hidden;
+    color: var(--brand-cream);
+    background:
+        repeating-radial-gradient(circle at 12% 135%, rgba(255, 242, 223, .07) 0 2px, transparent 2px 28px),
+        linear-gradient(160deg, #a8294f 0%, var(--brand-maroon) 42%, var(--brand-maroon-deep) 100%);
+    padding: calc(18px + env(safe-area-inset-top, 0px))
+             calc(18px + env(safe-area-inset-right, 0px))
+             76px
+             calc(18px + env(safe-area-inset-left, 0px));
+    border-radius: 0 0 32px 32px;
+}
+
+.radio-hero-bar {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.radio-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.radio-brand-logo {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    flex: none;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .28);
+}
+
+.radio-brand > div { min-width: 0; }
+
+.radio-brand h1,
+.radio-brand p {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.radio-brand h1 {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.radio-brand p {
+    margin: 2px 0 0;
+    font-size: .85rem;
+    opacity: .8;
+}
+
+.radio-hero-actions {
+    display: flex;
+    gap: 8px;
+    flex: none;
+}
+
+.radio-hero-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 242, 223, .14);
+    color: var(--brand-cream);
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .15s ease, transform .15s ease;
+}
+
+.radio-hero-btn:hover { background: rgba(255, 242, 223, .24); }
+.radio-hero-btn:active { transform: scale(.94); }
+.radio-hero-btn .nxt-icon { width: 21px; height: 21px; }
+
+.radio-stations {
+    position: relative;
+    max-width: 900px;
+    margin: -60px auto 0;
+    padding: 0 calc(14px + env(safe-area-inset-right, 0px)) 0 calc(14px + env(safe-area-inset-left, 0px));
+}
+
+.radio-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 6px 10px;
+    color: var(--brand-cream);
+}
+
+.radio-section-head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.radio-section-head span {
+    font-size: .8rem;
+    opacity: .8;
+}
+
+.station-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+
+@media (min-width: 720px) {
+    .station-list { grid-template-columns: 1fr 1fr; }
+}
+
+.station-tile {
+    display: flex;
+    align-items: stretch;
+    border-radius: 22px;
+    overflow: hidden;
+    background: var(--nxt-card);
+    background: linear-gradient(to left, color-mix(in srgb, var(--tint) 12%, var(--nxt-card)) 0%, var(--nxt-card) 55%);
+    border: 1px solid var(--nxt-border);
+    box-shadow: var(--nxt-shadow-md);
+    transition: border-color .2s ease, box-shadow .2s ease, transform .15s ease;
+}
+
+.station-tile.is-current {
+    border-color: color-mix(in srgb, var(--tint) 55%, transparent);
+    box-shadow: 0 12px 30px color-mix(in srgb, var(--tint) 22%, transparent), var(--nxt-shadow-sm);
+}
+
+.station-tile:active { transform: scale(.985); }
+
+.station-tile-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.station-tile-logo {
+    width: 64px;
+    height: 64px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    padding: 8px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 6px 14px color-mix(in srgb, var(--tint) 22%, transparent);
+}
+
+.station-tile-logo img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.station-tile-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.station-tile-text strong {
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: var(--nxt-text);
+}
+
+.station-tile-desc {
+    font-size: .82rem;
+    color: var(--nxt-text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.station-tile-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 3px;
+    font-size: .74rem;
+    font-weight: 700;
+}
+
+.station-tile-dial {
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: color-mix(in srgb, var(--tint) 75%, var(--nxt-text));
+    background: color-mix(in srgb, var(--tint) 13%, transparent);
+}
+
+.station-tile-status { color: var(--nxt-text-2); }
+.station-tile-status.live { color: #1f8a3c; }
+.station-tile-status.live::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: 5px;
+    border-radius: 50%;
+    background: #34c759;
+    vertical-align: 1px;
+}
+.station-tile-status.buffering { color: var(--nxt-accent); }
+.station-tile-status.error { color: #d70015; }
+:root[data-theme="dark"] .station-tile-status.live { color: #5fd47e; }
+:root[data-theme="dark"] .station-tile-status.error { color: #ff6961; }
+
+.station-tile-state {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--tint);
+    color: #fff;
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--tint) 35%, transparent);
+}
+
+.station-tile-play { width: 18px; height: 18px; fill: currentColor; margin-inline-start: -2px; }
+.station-tile-state .nxt-icon { width: 19px; height: 19px; }
+
+.station-fav {
+    width: 42px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-inline-start: 1px solid var(--nxt-border);
+    background: none;
+    color: var(--nxt-text-2);
+    cursor: pointer;
+}
+
+.station-fav .nxt-icon { width: 20px; height: 20px; }
+.station-fav:hover { color: #f5a623; }
+.station-fav.on { color: #f5a623; }
+.station-fav.on .nxt-icon { fill: currentColor; }
+
+.mini-eq {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 16px;
+}
+
+.mini-eq i {
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: currentColor;
+    transform-origin: bottom;
+    animation: eqBounce 1s ease-in-out infinite;
+}
+
+.mini-eq i:nth-child(1) { animation-duration: .9s; animation-delay: -.2s; }
+.mini-eq i:nth-child(2) { animation-duration: 1.15s; animation-delay: -.55s; }
+.mini-eq i:nth-child(3) { animation-duration: .8s; animation-delay: -.35s; }
+.mini-eq i:nth-child(4) { animation-duration: 1.05s; animation-delay: -.75s; }
+
+/* Now-playing bar */
+.mini-player {
+    position: fixed;
+    z-index: 100;
+    left: calc(12px + env(safe-area-inset-left, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-width: 640px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 24px;
+    color: #fff;
+    background: var(--brand-maroon-deep);
+    background: linear-gradient(115deg, color-mix(in srgb, var(--tint) 45%, var(--brand-maroon-deep)) 0%, var(--brand-night) 100%);
+    box-shadow: 0 14px 34px rgba(34, 5, 15, .45), inset 0 0 0 1px rgba(255, 255, 255, .08);
+    transition: background .3s ease;
+}
+
+.mini-player-open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.mini-player-art {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    padding: 6px;
+    border-radius: 15px;
+    background: #fff;
+    color: var(--brand-maroon);
+}
+
+.mini-player-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.mini-player-art .nxt-icon { width: 26px; height: 26px; }
+.mini-player.is-on-air .mini-player-art { box-shadow: 0 0 0 3px rgba(255, 242, 223, .35); }
+
+.mini-player-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mini-player-text strong,
+.mini-player-text > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mini-player-text strong { font-size: 1rem; font-weight: 800; }
+.mini-player-text > span { font-size: .78rem; opacity: .75; }
+
+.mini-player-toggle {
+    width: 50px;
+    height: 50px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: var(--brand-cream);
+    color: var(--brand-maroon-deep);
+    cursor: pointer;
+    transition: transform .15s ease;
+}
+
+.mini-player-toggle:active { transform: scale(.93); }
+.mini-player-toggle svg { width: 22px; height: 22px; fill: currentColor; }
+.mini-player-toggle .nxt-icon { fill: none; }
+
+/* Full player sheet: slides up over the list; dark and tinted with the station's colour in both themes. */
+.full-player {
+    /* Re-point the theme tokens so the tuner, controls and volume turn cream-on-maroon here only. */
+    --nxt-text: #fff;
+    --nxt-text-2: rgba(255, 255, 255, .66);
+    --nxt-inset: rgba(255, 255, 255, .07);
+    --nxt-border: rgba(255, 255, 255, .16);
+    --text: #fff;
+    --text-dim: rgba(255, 255, 255, .66);
+    --border: rgba(255, 255, 255, .16);
+    --brand-red-bright: #ffcf8a;
+    --accent-rgb: 255, 207, 138;
+
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: #fff;
+    background: var(--brand-night);
+    background:
+        radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) 60%, var(--brand-maroon-deep)) 0%, transparent 70%),
+        linear-gradient(180deg, var(--brand-maroon-deep) 0%, var(--brand-night) 60%, #12030a 100%);
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform .38s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .38s;
+}
+
+.full-player.open {
+    transform: none;
+    visibility: visible;
+    transition: transform .38s cubic-bezier(.2, .8, .2, 1), visibility 0s;
+}
+
+.full-player-bar {
+    width: min(100%, 460px);
+    margin: 0 auto;
+    padding: 14px 18px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.full-player-icon-btn {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.full-player-icon-btn .nxt-icon { width: 22px; height: 22px; }
+.full-player-icon-btn.is-placeholder { background: none; }
+
+.full-player-body {
+    flex: 1;
+    width: min(100%, 460px);
+    margin: 0 auto;
+    padding: 8px 20px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+}
+
+.full-player .ios-station-display { gap: 18px; }
+
+.full-player-art {
+    width: clamp(132px, 40vw, 190px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    border-radius: 34px;
+    background: #fff;
+    color: var(--brand-maroon);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .12);
+    transition: box-shadow .3s ease;
+}
+
+.full-player-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.full-player-art .nxt-icon { width: 46%; height: 46%; }
+.full-player-art.is-on-air { box-shadow: 0 24px 50px rgba(0, 0, 0, .45), 0 0 0 6px color-mix(in srgb, var(--tint) 45%, rgba(255, 207, 138, .5)); }
+.full-player .ios-station-display.compact .full-player-art { width: 84px; padding: 10px; border-radius: 22px; }
+
+.full-player .ios-station-main {
+    flex-direction: column;
+    align-items: center;
+    row-gap: 6px;
+}
+
+.full-player .ios-frequency-val { font-size: clamp(2.4rem, 11vw, 3.2rem); font-weight: 300; }
+.full-player .ios-frequency-unit { color: var(--brand-cream); opacity: .8; }
+.full-player .ios-station-title { font-size: clamp(1.6rem, 7vw, 2rem); font-weight: 800; color: var(--brand-cream); }
+
+.full-player .ios-tuner-section,
+.full-player .ios-embed-section { margin: 0 -20px; }
+.full-player .ios-tuner-viewport { background: rgba(0, 0, 0, .18); }
+/* The equalizer sits below the needle here instead of masking it (the sheet's gradient can't be matched). */
+.full-player .ios-tuner-eq { background: none; }
+.full-player .ios-tuner-section.on-air .ios-tuner-needle { bottom: 28px; }
+
+.full-player .ios-play-btn { background: var(--brand-cream); color: var(--brand-maroon-deep); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.full-player .ios-play-btn.playing { box-shadow: 0 0 0 7px rgba(255, 242, 223, .14), 0 10px 30px rgba(0, 0, 0, .4); }
+.full-player .ios-play-btn.external .nxt-icon { width: 30px; height: 30px; }
+.full-player .ios-volume-slider { background: rgba(255, 255, 255, .22); }
+.full-player .ios-vol-icon .nxt-icon { width: 18px; height: 18px; display: block; }
+.full-player .ios-embed-open .nxt-icon { width: 14px; height: 14px; vertical-align: -2px; }
+
+.full-player .ios-status-pill { background: rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .8); }
+.full-player .ios-status-pill.live { background: rgba(52, 199, 89, .2); color: #7ee29a; }
+.full-player .ios-status-pill.buffering { background: rgba(255, 207, 138, .18); color: #ffcf8a; }
+.full-player .ios-status-pill.error { background: rgba(255, 105, 97, .2); color: #ff9a94; }
+
+.ios-sleep-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ios-sleep-btn .nxt-icon { width: 15px; height: 15px; }
+
+/* Keep the share toast above the now-playing bar. */
+.ios-toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+
+@media (prefers-reduced-motion: reduce) {
+    .full-player,
+    .full-player.open { transition: none; }
+    .mini-eq i { animation: none; transform: scaleY(.6); }
+    .mini-eq i:nth-child(2n) { transform: scaleY(.9); }
+}
+
+/* Narrow phones: kept last so it wins over the base rules above. */
+@media (max-width: 370px) {
+    .radio-brand { gap: 8px; }
+    .radio-brand-logo { width: 40px; height: 40px; border-radius: 11px; }
+    .radio-brand h1 { font-size: 1.15rem; }
+    .radio-brand p { display: none; }
+    .radio-hero-actions { gap: 6px; }
+    .radio-hero-btn { width: 38px; height: 38px; }
+    .station-tile-main { gap: 10px; padding: 12px 10px; }
+    .station-tile-logo { width: 52px; height: 52px; border-radius: 15px; padding: 6px; }
+    .station-tile-text strong { font-size: 1rem; }
+    .station-tile-state { width: 40px; height: 40px; }
+    .station-fav { width: 36px; }
 }

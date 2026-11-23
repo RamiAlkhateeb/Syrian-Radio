@@ -5,14 +5,124 @@
 
 <PageTitle>راديو سوريا - البث المباشر</PageTitle>
 
-<main class="ios-radio-screen" lang="ar" dir="rtl">
-    <div class="ios-radio-container">
-        <!-- Top spacer / subtle indicator -->
-        <header class="ios-radio-top">
-            <div class="ios-brand-badge">
-                <span class="ios-live-indicator @(IsLiveStream && isPlaying ? "active" : "")"></span>
-                <span>راديو سوريا</span>
+<main class="radio-app @(playerOpen ? "player-open" : "")" lang="ar" dir="rtl">
+    <header class="radio-hero">
+        <div class="radio-hero-bar">
+            <div class="radio-brand">
+                <img src="img/logo.png?v=20261025" alt="" class="radio-brand-logo" />
+                <div>
+                    <h1>راديو سوريا</h1>
+                    <p>محطات سورية مباشرة</p>
+                </div>
             </div>
+            <nav class="radio-hero-actions" aria-label="أدوات الراديو">
+                <a href="ai" class="radio-hero-btn" title="المساعد الذكي" aria-label="المساعد الذكي"><NxtIcon Name="sparkles" /></a>
+                <button type="button" class="radio-hero-btn" @onclick="OnShareClicked" title="مشاركة التطبيق" aria-label="مشاركة التطبيق">@LineIcon(ShareIcon)</button>
+                <a href="settings" class="radio-hero-btn" title="الإعدادات" aria-label="الإعدادات"><NxtIcon Name="settings" /></a>
+            </nav>
+        </div>
+    </header>
+
+    <section class="radio-stations" aria-labelledby="stations-title">
+        <div class="radio-section-head">
+            <h2 id="stations-title">المحطات</h2>
+            <span>@Stations.Count محطات</span>
+        </div>
+
+        <ul class="station-list">
+            @foreach (var i in SheetOrder)
+            {
+                var idx = i;
+                var st = Stations[idx];
+                var isCurrent = idx == currentIndex;
+                var isFav = favorites.Contains(st.Id);
+                var onAirHere = isCurrent && IsOnAir;
+
+                <li class="station-tile @(isCurrent ? "is-current" : "") @(onAirHere ? "is-on-air" : "")" style="--tint: @st.Tint">
+                    <button type="button" class="station-tile-main" @onclick="() => OnStationTileClicked(idx)"
+                            aria-label="@(st.IsLiveStream ? $"تشغيل {st.Name}" : $"فتح {st.Name}")" aria-current="@(isCurrent ? "true" : null)">
+                        <span class="station-tile-logo"><img src="@st.Logo" alt="" loading="lazy" /></span>
+                        <span class="station-tile-text">
+                            <strong>@st.Name</strong>
+                            <span class="station-tile-desc">@st.Description</span>
+                            <span class="station-tile-meta">
+                                <span class="station-tile-dial" dir="ltr">@st.Dial</span>
+                                @if (isCurrent && st.IsLiveStream)
+                                {
+                                    <span class="station-tile-status @statusClass">@statusText</span>
+                                }
+                                else if (!st.IsLiveStream)
+                                {
+                                    <span class="station-tile-status external">من موقع المحطة</span>
+                                }
+                            </span>
+                        </span>
+                        <span class="station-tile-state" aria-hidden="true">
+                            @if (onAirHere)
+                            {
+                                <span class="mini-eq"><i></i><i></i><i></i><i></i></span>
+                            }
+                            else if (st.IsLiveStream)
+                            {
+                                <svg viewBox="0 0 24 24" class="station-tile-play"><polygon points="8,5 19,12 8,19" /></svg>
+                            }
+                            else
+                            {
+                                @LineIcon(ExternalIcon)
+                            }
+                        </span>
+                    </button>
+                    <button type="button" class="station-fav @(isFav ? "on" : "")" @onclick="() => ToggleFavorite(st.Id)"
+                            aria-label="@(isFav ? $"إزالة {st.Name} من المفضلة" : $"إضافة {st.Name} إلى المفضلة")" aria-pressed="@(isFav ? "true" : "false")">
+                        @LineIcon(StarIcon)
+                    </button>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <!-- Now playing bar -->
+    <div class="mini-player @(IsOnAir ? "is-on-air" : "")" style="--tint: @CurrentTint">
+        <button type="button" class="mini-player-open" @onclick="OpenPlayer" aria-label="فتح المشغّل: @DisplayName">
+            <span class="mini-player-art">
+                @if (CurrentStation is not null)
+                {
+                    <img src="@CurrentStation.Logo" alt="" />
+                }
+                else
+                {
+                    @LineIcon(RadioIcon)
+                }
+            </span>
+            <span class="mini-player-text">
+                <strong>@DisplayName</strong>
+                <span>@(IsLiveStream ? statusText : "من موقع المحطة") · <span dir="ltr">@DisplayFrequency @DisplayUnit</span></span>
+            </span>
+        </button>
+        @if (IsLiveStream)
+        {
+            <button type="button" class="mini-player-toggle" @onclick="TogglePlay" aria-label="@(isPlaying ? "إيقاف مؤقت" : "تشغيل")">
+                @if (isPlaying)
+                {
+                    <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.5" /><rect x="14" y="4" width="4" height="16" rx="1.5" /></svg>
+                }
+                else
+                {
+                    <svg viewBox="0 0 24 24"><polygon points="7,4 20,12 7,20" /></svg>
+                }
+            </button>
+        }
+        else
+        {
+            <button type="button" class="mini-player-toggle" @onclick="OpenPlayer" aria-label="فتح @DisplayName">@LineIcon(ExternalIcon)</button>
+        }
+    </div>
+
+    <!-- Full player: always rendered (the tuner's drag handling binds to it once), slid in and out -->
+    <section class="full-player @(playerOpen ? "open" : "")" style="--tint: @CurrentTint" role="dialog" aria-modal="true"
+             aria-label="المشغّل: @DisplayName" aria-hidden="@(playerOpen ? "false" : "true")" inert="@(!playerOpen)">
+        <header class="full-player-bar">
+            <button type="button" class="full-player-icon-btn" @onclick="ClosePlayer" aria-label="إغلاق المشغّل">@LineIcon(ChevronDownIcon)</button>
             @if (IsLiveStream)
             {
                 <span class="ios-status-pill @statusClass">@statusText</span>
@@ -21,292 +131,198 @@
             {
                 <span class="ios-status-pill external">محطة خارجية</span>
             }
+            @if (CurrentStation is { } site && !string.IsNullOrEmpty(site.Href))
+            {
+                <a href="@site.Href" target="_blank" rel="noopener noreferrer" class="full-player-icon-btn" title="زيارة موقع @site.Name" aria-label="زيارة موقع @site.Name"><NxtIcon Name="globe" /></a>
+            }
+            else
+            {
+                <span class="full-player-icon-btn is-placeholder" aria-hidden="true"></span>
+            }
         </header>
 
-        <!-- Main Display: Frequency + Station Name -->
-        <section class="ios-station-display @(ShowEmbed ? "compact" : "")">
-            <div class="ios-station-main">
-                <div class="ios-frequency-wrap" dir="ltr">
-                    <span class="ios-frequency-val">@DisplayFrequency</span>
-                    <span class="ios-frequency-unit">@DisplayUnit</span>
-                </div>
-
-                <h1 class="ios-station-title">@DisplayName</h1>
-            </div>
-
-            <button type="button" class="ios-other-stations-btn" @onclick="ToggleStationsSheet">
-                محطات أخرى
-            </button>
-        </section>
-
-        <!-- Middle Action Bar: [...], [Stations List], [Share] -->
-        <nav class="ios-toolbar" aria-label="أدوات الراديو">
-            <a href="settings" class="ios-tool-btn" title="الإعدادات" aria-label="الإعدادات">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="3" />
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                </svg>
-            </a>
-
-            <button type="button" class="ios-tool-btn" @onclick="ToggleStationsSheet" title="قائمة المحطات" aria-label="قائمة المحطات">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                    <line x1="10" y1="6" x2="21" y2="6" />
-                    <line x1="10" y1="12" x2="21" y2="12" />
-                    <line x1="10" y1="18" x2="21" y2="18" />
-                    <polygon points="5,4 5.9,6.2 8.3,6.2 6.4,7.6 7.1,9.8 5.2,8.4 3.3,9.8 4,7.6 2.1,6.2 4.5,6.2" fill="currentColor" stroke="none" />
-                    <polygon points="5,10 5.9,12.2 8.3,12.2 6.4,13.6 7.1,15.8 5.2,14.4 3.3,15.8 4,13.6 2.1,12.2 4.5,12.2" fill="currentColor" stroke="none" />
-                    <polygon points="5,16 5.9,18.2 8.3,18.2 6.4,19.6 7.1,21.8 5.2,20.4 3.3,21.8 4,19.6 2.1,18.2 4.5,18.2" fill="currentColor" stroke="none" />
-                </svg>
-            </button>
-
-            <a href="ai" class="ios-tool-btn ios-tool-ai" title="المساعد الذكي" aria-label="المساعد الذكي">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-                    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
-                </svg>
-            </a>
-
-            <button type="button" class="ios-tool-btn" @onclick="OnShareClicked" title="مشاركة التطبيق" aria-label="مشاركة التطبيق">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-                    <polyline points="16 6 12 2 8 6" />
-                    <line x1="12" y1="2" x2="12" y2="15" />
-                </svg>
-            </button>
-
-            @if (CurrentStation is { IsLiveStream: true } && !string.IsNullOrEmpty(CurrentStation.Href))
-            {
-                <a href="@CurrentStation.Href" target="_blank" rel="noopener noreferrer" class="ios-tool-btn" title="زيارة موقع @CurrentStation.Name" aria-label="زيارة موقع @CurrentStation.Name">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10" />
-                        <line x1="2" y1="12" x2="22" y2="12" />
-                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                    </svg>
-                </a>
-            }
-        </nav>
-
-        <!-- FM Frequency Tuner Scale -->
-        <section class="ios-tuner-section @(ShowEmbed ? "is-hidden" : "") @(IsOnAir ? "on-air" : "")">
-            <div id="tuner-viewport" class="ios-tuner-viewport">
-                <!-- Center Red Needle Indicator -->
-                <div class="ios-tuner-needle" aria-hidden="true"></div>
-                @if (IsOnAir)
-                {
-                    <div class="ios-tuner-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-                }
-
-                <!-- Tuner Scale Track -->
-                <div id="tuner-track" class="ios-tuner-track" style="transform: translateX(@(TunerOffsetStyle)px);" dir="ltr">
-                    @for (int mhz = 86; mhz <= 106; mhz++)
+        <div class="full-player-body">
+            <section class="ios-station-display @(ShowEmbed ? "compact" : "")">
+                <div class="full-player-art @(IsOnAir ? "is-on-air" : "")">
+                    @if (CurrentStation is not null)
                     {
-                        var freqVal = mhz;
-                        var isStationNear = Stations.Any(s => Math.Abs(s.Frequency - freqVal) < 0.25 || (int)Math.Round(s.Frequency) == freqVal);
-                        <div class="ios-tuner-unit @(isStationNear ? "station-mark" : "")" @onclick="() => TuneToMhz(freqVal)">
-                            <div class="ios-tuner-mark major"></div>
-                            <span class="ios-tuner-num">@freqVal</span>
-                            <div class="ios-tuner-subticks">
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark med"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                            </div>
-                        </div>
-                    }
-                </div>
-            </div>
-
-            <!-- Invisible range input for accessibility -->
-            <input type="range"
-                   class="ios-tuner-slider"
-                   dir="ltr"
-                   min="86.0"
-                   max="106.0"
-                   step="0.1"
-                   value="@currentFrequency.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
-                   aria-label="ضبط التردد"
-                   @oninput="OnSliderInput" />
-        </section>
-
-        @if (ShowEmbed)
-        {
-            <!-- External station: its own page sits where the tuner roller is -->
-            <section class="ios-embed-section" aria-label="موقع @CurrentStation!.Name">
-                <iframe @key="CurrentStation.Id" id="@embedFrameId" class="ios-embed-frame" src="@CurrentStation.EmbedUrl" title="@CurrentStation.Name"
-                        loading="lazy" referrerpolicy="no-referrer"
-                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
-                @if (embedFailed)
-                {
-                    <div class="ios-embed-fallback">
-                        <img src="@CurrentStation.Logo" alt="" class="ios-embed-fallback-logo" />
-                        <p>تعذّر عرض موقع @CurrentStation.Name هنا.</p>
-                    </div>
-                }
-                <a class="ios-embed-open" href="@CurrentStation.Href" target="_blank" rel="noopener noreferrer">فتح الموقع في صفحة جديدة ↗</a>
-            </section>
-        }
-
-        <!-- Audio Player Controls -->
-        <section class="ios-controls-section">
-            <div class="ios-playback-row">
-                <!-- Previous Station -->
-                <button type="button" class="ios-step-btn" @onclick="PrevStation" aria-label="المحطة السابقة">
-                    <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
-                        <polygon points="11,18 2,12 11,6" />
-                        <polygon points="22,18 13,12 22,6" />
-                    </svg>
-                </button>
-
-                <!-- Big Play/Pause / Launch Button -->
-                @if (IsLiveStream)
-                {
-                    <button type="button"
-                            class="ios-play-btn @(isPlaying ? "playing" : "")"
-                            @onclick="TogglePlay"
-                            aria-label="@(isPlaying ? "إيقاف مؤقت" : "تشغيل")">
-                        @if (isPlaying)
-                        {
-                            <!-- Pause Bars -->
-                            <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor">
-                                <rect x="6" y="4" width="4" height="16" rx="1.5" />
-                                <rect x="14" y="4" width="4" height="16" rx="1.5" />
-                            </svg>
-                        }
-                        else
-                        {
-                            <!-- Play Triangle -->
-                            <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" style="transform: translateX(-1px);">
-                                <polygon points="7,4 20,12 7,20" />
-                            </svg>
-                        }
-                    </button>
-                }
-                else
-                {
-                    <button type="button"
-                            class="ios-play-btn external"
-                            @onclick="OpenExternalStation"
-                            aria-label="فتح البث الرسمي لـ @CurrentStation?.Name">
-                        <!-- External Link / Launch Icon -->
-                        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                            <polyline points="15 3 21 3 21 9" />
-                            <line x1="10" y1="14" x2="21" y2="3" />
-                        </svg>
-                    </button>
-                }
-
-                <!-- Next Station -->
-                <button type="button" class="ios-step-btn" @onclick="NextStation" aria-label="المحطة التالية">
-                    <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
-                        <polygon points="13,18 22,12 13,6" />
-                        <polygon points="2,18 11,12 2,6" />
-                    </svg>
-                </button>
-            </div>
-
-            <div class="ios-playback-hint">
-                @if (CurrentStation != null)
-                {
-                    @if (CurrentStation.IsLiveStream)
-                    {
-                        @(isPlaying ? $"البث المباشر يعمل لـ {CurrentStation.Name}" : $"اضغط للاستماع إلى البث المباشر لـ {CurrentStation.Name}")
+                        <img src="@CurrentStation.Logo" alt="" />
                     }
                     else
                     {
-                        @(CurrentStation.EmbedUrl is null ? $"اضغط للفتح على الموقع الرسمي لـ {CurrentStation.Name}" : $"استمع من صفحة {CurrentStation.Name} أعلاه")
+                        @LineIcon(RadioIcon)
                     }
-                }
-                else
-                {
-                    @(isPlaying ? "صوت التشويش يعمل الآن" : "ابحث عن محطة أو استمع لصوت التشويش")
-                }
-            </div>
+                </div>
+                <div class="ios-station-main">
+                    <div class="ios-frequency-wrap" dir="ltr">
+                        <span class="ios-frequency-val">@DisplayFrequency</span>
+                        <span class="ios-frequency-unit">@DisplayUnit</span>
+                    </div>
+                    <h2 class="ios-station-title">@DisplayName</h2>
+                </div>
+            </section>
 
-            <!-- Volume Control Bar -->
-            <div class="ios-volume-container" dir="ltr">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ios-vol-icon min">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                </svg>
+            <!-- FM Frequency Tuner Scale -->
+            <section class="ios-tuner-section @(ShowEmbed ? "is-hidden" : "") @(IsOnAir ? "on-air" : "")">
+                <div id="tuner-viewport" class="ios-tuner-viewport">
+                    <!-- Center Red Needle Indicator -->
+                    <div class="ios-tuner-needle" aria-hidden="true"></div>
+                    @if (IsOnAir)
+                    {
+                        <div class="ios-tuner-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                    }
 
+                    <!-- Tuner Scale Track -->
+                    <div id="tuner-track" class="ios-tuner-track" style="transform: translateX(@(TunerOffsetStyle)px);" dir="ltr">
+                        @for (int mhz = 86; mhz <= 106; mhz++)
+                        {
+                            var freqVal = mhz;
+                            var isStationNear = Stations.Any(s => Math.Abs(s.Frequency - freqVal) < 0.25 || (int)Math.Round(s.Frequency) == freqVal);
+                            <div class="ios-tuner-unit @(isStationNear ? "station-mark" : "")" @onclick="() => TuneToMhz(freqVal)">
+                                <div class="ios-tuner-mark major"></div>
+                                <span class="ios-tuner-num">@freqVal</span>
+                                <div class="ios-tuner-subticks">
+                                    <div class="ios-tuner-mark minor"></div>
+                                    <div class="ios-tuner-mark minor"></div>
+                                    <div class="ios-tuner-mark minor"></div>
+                                    <div class="ios-tuner-mark minor"></div>
+                                    <div class="ios-tuner-mark med"></div>
+                                    <div class="ios-tuner-mark minor"></div>
+                                    <div class="ios-tuner-mark minor"></div>
+                                    <div class="ios-tuner-mark minor"></div>
+                                    <div class="ios-tuner-mark minor"></div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Invisible range input for accessibility -->
                 <input type="range"
-                       class="ios-volume-slider"
-                       min="0"
-                       max="100"
-                       value="@volume"
-                       aria-label="مستوى الصوت"
-                       @oninput="OnVolumeChanged" />
+                       class="ios-tuner-slider"
+                       dir="ltr"
+                       min="86.0"
+                       max="106.0"
+                       step="0.1"
+                       value="@currentFrequency.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                       aria-label="ضبط التردد"
+                       @oninput="OnSliderInput" />
+            </section>
 
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ios-vol-icon max">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                </svg>
-            </div>
+            @if (ShowEmbed)
+            {
+                <!-- External station: its own page sits where the tuner roller is -->
+                <section class="ios-embed-section" aria-label="موقع @CurrentStation!.Name">
+                    <iframe @key="CurrentStation.Id" id="@embedFrameId" class="ios-embed-frame" src="@CurrentStation.EmbedUrl" title="@CurrentStation.Name"
+                            loading="lazy" referrerpolicy="no-referrer"
+                            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+                    @if (embedFailed)
+                    {
+                        <div class="ios-embed-fallback">
+                            <img src="@CurrentStation.Logo" alt="" class="ios-embed-fallback-logo" />
+                            <p>تعذّر عرض موقع @CurrentStation.Name هنا.</p>
+                        </div>
+                    }
+                    <a class="ios-embed-open" href="@CurrentStation.Href" target="_blank" rel="noopener noreferrer">فتح الموقع في صفحة جديدة @LineIcon(ExternalIcon)</a>
+                </section>
+            }
 
-            <button type="button" class="ios-sleep-btn @(sleepMinutes > 0 ? "on" : "")" @onclick="CycleSleepTimer">
-                @(sleepMinutes > 0 ? $"مؤقت النوم: {sleepMinutes} دقيقة" : "مؤقت النوم")
-            </button>
-        </section>
-    </div>
+            <!-- Audio Player Controls -->
+            <section class="ios-controls-section">
+                <div class="ios-playback-row">
+                    <!-- Previous Station -->
+                    <button type="button" class="ios-step-btn" @onclick="PrevStation" aria-label="المحطة السابقة">
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                            <polygon points="11,18 2,12 11,6" />
+                            <polygon points="22,18 13,12 22,6" />
+                        </svg>
+                    </button>
+
+                    <!-- Big Play/Pause / Launch Button -->
+                    @if (IsLiveStream)
+                    {
+                        <button type="button"
+                                class="ios-play-btn @(isPlaying ? "playing" : "")"
+                                @onclick="TogglePlay"
+                                aria-label="@(isPlaying ? "إيقاف مؤقت" : "تشغيل")">
+                            @if (isPlaying)
+                            {
+                                <!-- Pause Bars -->
+                                <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor">
+                                    <rect x="6" y="4" width="4" height="16" rx="1.5" />
+                                    <rect x="14" y="4" width="4" height="16" rx="1.5" />
+                                </svg>
+                            }
+                            else
+                            {
+                                <!-- Play Triangle -->
+                                <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" style="transform: translateX(-1px);">
+                                    <polygon points="7,4 20,12 7,20" />
+                                </svg>
+                            }
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button"
+                                class="ios-play-btn external"
+                                @onclick="OpenExternalStation"
+                                aria-label="فتح البث الرسمي لـ @CurrentStation?.Name">
+                            @LineIcon(ExternalIcon)
+                        </button>
+                    }
+
+                    <!-- Next Station -->
+                    <button type="button" class="ios-step-btn" @onclick="NextStation" aria-label="المحطة التالية">
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                            <polygon points="13,18 22,12 13,6" />
+                            <polygon points="2,18 11,12 2,6" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="ios-playback-hint">
+                    @if (CurrentStation != null)
+                    {
+                        @if (CurrentStation.IsLiveStream)
+                        {
+                            @(isPlaying ? $"البث المباشر يعمل لـ {CurrentStation.Name}" : $"اضغط للاستماع إلى البث المباشر لـ {CurrentStation.Name}")
+                        }
+                        else
+                        {
+                            @(CurrentStation.EmbedUrl is null ? $"اضغط للفتح على الموقع الرسمي لـ {CurrentStation.Name}" : $"استمع من صفحة {CurrentStation.Name} أعلاه")
+                        }
+                    }
+                    else
+                    {
+                        @(isPlaying ? "صوت التشويش يعمل الآن" : "ابحث عن محطة أو استمع لصوت التشويش")
+                    }
+                </div>
+
+                <!-- Volume Control Bar -->
+                <div class="ios-volume-container" dir="ltr">
+                    <span class="ios-vol-icon min">@LineIcon(VolumeLowIcon)</span>
+                    <input type="range"
+                           class="ios-volume-slider"
+                           min="0"
+                           max="100"
+                           value="@volume"
+                           aria-label="مستوى الصوت"
+                           @oninput="OnVolumeChanged" />
+                    <span class="ios-vol-icon max">@LineIcon(VolumeHighIcon)</span>
+                </div>
+
+                <button type="button" class="ios-sleep-btn @(sleepMinutes > 0 ? "on" : "")" @onclick="CycleSleepTimer">
+                    @LineIcon(MoonIcon)
+                    @(sleepMinutes > 0 ? $"مؤقت النوم: {sleepMinutes} دقيقة" : "مؤقت النوم")
+                </button>
+            </section>
+        </div>
+    </section>
 
     <!-- Hidden audio element for in-page live playback -->
     <audio id="@audioElementId" preload="none"></audio>
 </main>
-
-<!-- Bottom Sheet: Stations Drawer -->
-@if (showStationsSheet)
-{
-    <div class="ios-sheet-backdrop" @onclick="ToggleStationsSheet" role="presentation">
-        <section class="ios-stations-sheet" role="dialog" aria-modal="true" aria-labelledby="stations-sheet-title" @onclick:stopPropagation>
-            <header class="ios-sheet-header">
-                <div class="ios-sheet-grabber"></div>
-                <div class="ios-sheet-title-row">
-                    <h2 id="stations-sheet-title">محطات الراديو</h2>
-                    <button type="button" class="ios-sheet-close" @onclick="ToggleStationsSheet" aria-label="إغلاق">✕</button>
-                </div>
-            </header>
-
-            <div class="ios-stations-list">
-                @foreach (var i in SheetOrder)
-                {
-                    var idx = i;
-                    var st = Stations[idx];
-                    var isCurrent = idx == currentIndex;
-
-                    <div class="ios-station-item @(isCurrent ? "active" : "")" @onclick="() => SelectStationFromSheet(idx)">
-                        <img src="@st.Logo" alt="@st.Name" class="ios-station-item-logo" />
-                        <div class="ios-station-item-info">
-                            <div class="ios-station-item-title-row">
-                                <strong class="ios-station-item-name">@st.Name</strong>
-                                <span class="ios-station-item-badge">@st.Dial</span>
-                            </div>
-                            <span class="ios-station-item-desc">@st.Description</span>
-                        </div>
-                        <button type="button" class="ios-fav-btn @(favorites.Contains(st.Id) ? "on" : "")" @onclick="() => ToggleFavorite(st.Id)" @onclick:stopPropagation
-                                aria-label="@(favorites.Contains(st.Id) ? "إزالة من المفضلة" : "إضافة إلى المفضلة")" aria-pressed="@favorites.Contains(st.Id)">
-                            @(favorites.Contains(st.Id) ? "★" : "☆")
-                        </button>
-                        <div class="ios-station-item-action">
-                            @if (st.IsLiveStream)
-                            {
-                                <span class="ios-item-btn live">استمع الآن</span>
-                            }
-                            else
-                            {
-                                <span class="ios-item-btn external">فتح الموقع ↗</span>
-                            }
-                        </div>
-                    </div>
-                }
-            </div>
-        </section>
-    </div>
-}
 
 <!-- Share Toast Feedback -->
 @if (!string.IsNullOrEmpty(shareToastMessage))
@@ -351,6 +367,7 @@
     private int sleepMinutes;
     private System.Threading.Timer? sleepTimer;
     private IEnumerable<int> SheetOrder => Enumerable.Range(0, Stations.Count).OrderBy(i => favorites.Contains(Stations[i].Id) ? 0 : 1);
+    private string CurrentTint => CurrentStation?.Tint ?? "#8c1d40";
     private readonly string embedFrameId = "syrian-radio-embed";
     private bool embedFailed;
 
@@ -382,8 +399,8 @@
     private string statusClass = "idle";
     private string statusText = "جاهز";
 
-    // Sheets and Modals
-    private bool showStationsSheet;
+    // Full player (slides up over the station list) and toasts
+    private bool playerOpen;
     private string? shareToastMessage;
     private string whatsappShareUrl = "";
     private System.Threading.Timer? toastTimer;
@@ -687,16 +704,38 @@
         }), null, TimeSpan.FromMinutes(sleepMinutes), System.Threading.Timeout.InfiniteTimeSpan);
     }
 
-    private void ToggleStationsSheet()
+    private void OpenPlayer() => playerOpen = true;
+    private void ClosePlayer() => playerOpen = false;
+
+    // Tap a card: a live station starts playing (the list stays in view, the bar below shows it);
+    // tapping the station that is already on air, or a website-only station, opens the full player.
+    private async Task OnStationTileClicked(int index)
     {
-        showStationsSheet = !showStationsSheet;
+        var st = Stations[index];
+        if (index == currentIndex)
+        {
+            if (st.IsLiveStream && !isPlaying) await TogglePlay();
+            else playerOpen = true;
+            return;
+        }
+
+        await ChangeFrequencyAndStation(st.Frequency, updateTunerJs: true);
+        if (!st.IsLiveStream) playerOpen = true;
+        else if (!isPlaying) await TogglePlay();
     }
 
-    private void SelectStationFromSheet(int index)
-    {
-        showStationsSheet = false;
-        _ = ChangeFrequencyAndStation(Stations[index].Frequency, updateTunerJs: true);
-    }
+    // Line icons in the Nxt.UI stroke style (shapes from Lucide, ISC licence) that NxtIcon doesn't ship.
+    private static RenderFragment LineIcon(string paths) => builder =>
+        builder.AddMarkupContent(0, $"<svg class=\"nxt-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">{paths}</svg>");
+
+    private const string ShareIcon = "<path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\"/><polyline points=\"16 6 12 2 8 6\"/><line x1=\"12\" x2=\"12\" y1=\"2\" y2=\"15\"/>";
+    private const string StarIcon = "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>";
+    private const string ChevronDownIcon = "<path d=\"m6 9 6 6 6-6\"/>";
+    private const string ExternalIcon = "<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>";
+    private const string RadioIcon = "<path d=\"M4.9 19.1C1 15.2 1 8.8 4.9 4.9\"/><path d=\"M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5\"/><path d=\"M19.1 4.9C23 8.8 23 15.1 19.1 19\"/>";
+    private const string VolumeLowIcon = "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/>";
+    private const string VolumeHighIcon = "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>";
+    private const string MoonIcon = "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>";
 
     private sealed record ShareResult(bool Success, string Method);
 
