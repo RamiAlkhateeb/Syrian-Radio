@@ -16,7 +16,7 @@ Open the `https://localhost:<port>` address printed by the command. Stop the ser
 
 ## Project structure
 
-- `Pages/Index.razor`: the radio (tuner, player, station sheet, favorites, sleep timer, embedded station pages).
+- `Pages/Index.razor`: the radio home: station cards, a now-playing bar, and a full player sheet (FM tuner, controls, sleep timer, embedded station pages).
 - `Pages/Assistant.razor`: AI song assistant (up to two short questions, then a list of songs to tap, then a YouTube link for the chosen one).
 - `Shared/RadioStations.cs`: the station list shared by the player and the assistant.
 - `wwwroot/js/radioPlayer.js`: native audio (incl. HLS via hls.js), auto-reconnect, Media Session, tuner.
