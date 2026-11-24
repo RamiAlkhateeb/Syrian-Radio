@@ -142,6 +142,30 @@ export function play(streamUrl, useNinarProxy) {
     startNativePlayback(sourceUrl);
 }
 
+// Current song/programme from the stream proxy worker ("/now-playing?station=…"), or null.
+export async function fetchNowPlaying(stationId) {
+    const base = (globalThis.NINAR_FM_PROXY_URL || "").replace(/\/+$/, "");
+    if (!base) return null;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+        const res = await fetch(`${base}/now-playing?station=${encodeURIComponent(stationId)}`, { signal: controller.signal });
+        // A worker without this route streams audio on every path: never read a body that is not JSON.
+        if (!res.ok || !(res.headers.get("content-type") || "").includes("application/json")) return null;
+        const data = await res.json();
+        const title = typeof data?.title === "string" ? data.title.trim() : "";
+        if (!title) return null;
+        const artwork = typeof data.artwork === "string" && /^https?:\/\//i.test(data.artwork) ? data.artwork : null;
+        return { title: title.slice(0, 200), artwork };
+    } catch {
+        return null;
+    } finally {
+        clearTimeout(timer);
+        controller.abort();
+    }
+}
+
 export function pause() {
     wantPlaying = false;
     clearTimeout(retryTimer);

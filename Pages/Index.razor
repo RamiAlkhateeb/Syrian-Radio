@@ -44,7 +44,14 @@
                         <span class="station-tile-logo"><img src="@st.Logo" alt="" loading="lazy" /></span>
                         <span class="station-tile-text">
                             <strong>@st.Name</strong>
-                            <span class="station-tile-desc">@st.Description</span>
+                            @if (isCurrent && nowPlaying is not null)
+                            {
+                                <span class="station-tile-desc is-now-playing" title="@nowPlaying.Title"><NxtIcon Name="headphones" /> @nowPlaying.Title</span>
+                            }
+                            else
+                            {
+                                <span class="station-tile-desc">@st.Description</span>
+                            }
                             <span class="station-tile-meta">
                                 <span class="station-tile-dial" dir="ltr">@st.Dial</span>
                                 @if (isCurrent && st.IsLiveStream)
@@ -96,7 +103,14 @@
             </span>
             <span class="mini-player-text">
                 <strong>@DisplayName</strong>
-                <span>@(IsLiveStream ? statusText : "من موقع المحطة") · <span dir="ltr">@DisplayFrequency @DisplayUnit</span></span>
+                @if (nowPlaying is not null)
+                {
+                    <span class="is-now-playing" title="@nowPlaying.Title">@nowPlaying.Title</span>
+                }
+                else
+                {
+                    <span>@(IsLiveStream ? statusText : "من موقع المحطة") · <span dir="ltr">@DisplayFrequency @DisplayUnit</span></span>
+                }
             </span>
         </button>
         @if (IsLiveStream)
@@ -121,6 +135,10 @@
     <!-- Full player: always rendered (the tuner's drag handling binds to it once), slid in and out -->
     <section class="full-player @(playerOpen ? "open" : "")" style="--tint: @CurrentTint" role="dialog" aria-modal="true"
              aria-label="المشغّل: @DisplayName" aria-hidden="@(playerOpen ? "false" : "true")" inert="@(!playerOpen)">
+        @if (ArtworkUrl is { } backdrop)
+        {
+            <div class="full-player-backdrop" aria-hidden="true"><img src="@backdrop" alt="" /></div>
+        }
         <header class="full-player-bar">
             <button type="button" class="full-player-icon-btn" @onclick="ClosePlayer" aria-label="إغلاق المشغّل"><NxtIcon Name="chevron-down" /></button>
             @if (IsLiveStream)
@@ -143,10 +161,11 @@
 
         <div class="full-player-body">
             <section class="ios-station-display @(ShowEmbed ? "compact" : "")">
-                <div class="full-player-art @(IsOnAir ? "is-on-air" : "")">
+                <div class="full-player-art @(IsOnAir ? "is-on-air" : "") @(nowPlaying?.Artwork is not null ? "has-artwork" : "")"
+                     title="@(CurrentStation is not null ? "اسحب يميناً أو يساراً لتغيير المحطة" : null)">
                     @if (CurrentStation is not null)
                     {
-                        <img src="@CurrentStation.Logo" alt="" />
+                        <img src="@ArtworkUrl" alt="" draggable="false" />
                     }
                     else
                     {
@@ -159,6 +178,13 @@
                         <span class="ios-frequency-unit">@DisplayUnit</span>
                     </div>
                     <h2 class="ios-station-title">@DisplayName</h2>
+                    @if (nowPlaying is not null)
+                    {
+                        <p class="full-player-now" aria-live="polite">
+                            <span class="full-player-now-label"><NxtIcon Name="headphones" /> يُبث الآن</span>
+                            <span class="full-player-now-title">@nowPlaying.Title</span>
+                        </p>
+                    }
                 </div>
             </section>
 
@@ -380,6 +406,14 @@
 
     // Full player (slides up over the station list) and toasts
     private bool playerOpen;
+
+    // "Now playing" from the stream proxy worker, polled while a supported station plays.
+    private sealed record NowPlayingInfo(string Title, string? Artwork);
+    private NowPlayingInfo? nowPlaying;
+    private string? nowPlayingFor;
+    private System.Threading.Timer? nowPlayingTimer;
+    private IJSObjectReference? gesturesModule;
+    private string? ArtworkUrl => nowPlaying?.Artwork ?? CurrentStation?.Logo;
     private string? shareToastMessage;
     private string whatsappShareUrl = "";
     private System.Threading.Timer? toastTimer;
@@ -411,6 +445,16 @@
         catch (Exception ex)
         {
             Console.WriteLine("Error initializing radio player: " + ex.Message);
+        }
+
+        try
+        {
+            gesturesModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/gestures.js");
+            await gesturesModule.InvokeVoidAsync("init", dotNetRef);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error initializing gestures: " + ex.Message);
         }
 
         try
@@ -453,6 +497,7 @@
                 await playerModule.InvokeVoidAsync("playStatic", volume / 100.0);
             }
         }
+        UpdateNowPlayingPolling();
     }
 
     private async Task OpenExternalStation()
@@ -510,6 +555,7 @@
                 }
                 break;
         }
+        UpdateNowPlayingPolling();
         StateHasChanged();
     }
 
@@ -661,6 +707,7 @@
                 await playerModule.InvokeVoidAsync("stopStatic");
             }
         }
+        UpdateNowPlayingPolling();
     }
 
     private async Task ToggleFavorite(string id)
@@ -685,6 +732,55 @@
 
     private void OpenPlayer() => playerOpen = true;
     private void ClosePlayer() => playerOpen = false;
+
+    [JSInvokable] public Task GestureOpenPlayer() => InvokeAsync(() => { playerOpen = true; StateHasChanged(); });
+    [JSInvokable] public Task GestureClosePlayer() => InvokeAsync(() => { playerOpen = false; StateHasChanged(); });
+
+    // Poll the current station's title while it plays; stop (and forget it) on pause, error or station change.
+    private void UpdateNowPlayingPolling()
+    {
+        var want = isPlaying && CurrentStation is { IsLiveStream: true, HasNowPlaying: true } st ? st.Id : null;
+        if (want == nowPlayingFor) return;
+
+        nowPlayingTimer?.Dispose();
+        nowPlayingTimer = null;
+        nowPlayingFor = want;
+        if (nowPlaying is not null)
+        {
+            nowPlaying = null;
+            _ = UpdateMediaSessionAsync();
+        }
+        if (want is null) return;
+
+        nowPlayingTimer = new System.Threading.Timer(_ => InvokeAsync(() => RefreshNowPlayingAsync(want)),
+            null, TimeSpan.Zero, TimeSpan.FromSeconds(30));
+    }
+
+    private async Task RefreshNowPlayingAsync(string stationId)
+    {
+        if (playerModule is null || nowPlayingFor != stationId) return;
+        NowPlayingInfo? info = null;
+        try { info = await playerModule.InvokeAsync<NowPlayingInfo?>("fetchNowPlaying", stationId); } catch { }
+        if (nowPlayingFor != stationId || info == nowPlaying) return;
+
+        nowPlaying = info;
+        await UpdateMediaSessionAsync();
+        StateHasChanged();
+    }
+
+    // Lock screen: the song as the title and the station as the artist when known.
+    private async Task UpdateMediaSessionAsync()
+    {
+        if (playerModule is null || CurrentStation is not { } st) return;
+        try
+        {
+            if (nowPlaying is { } np)
+                await playerModule.InvokeVoidAsync("setMediaSession", np.Title, st.Name, np.Artwork ?? st.Logo, dotNetRef);
+            else
+                await playerModule.InvokeVoidAsync("setMediaSession", st.Name, "راديو سوريا", st.Logo, dotNetRef);
+        }
+        catch { }
+    }
 
     // Tap a card: a live station starts playing (the list stays in view, the bar below shows it);
     // tapping the station that is already on air, or a website-only station, opens the full player.
@@ -751,6 +847,17 @@
     {
         toastTimer?.Dispose();
         sleepTimer?.Dispose();
+        nowPlayingTimer?.Dispose();
+
+        if (gesturesModule is not null)
+        {
+            try
+            {
+                await gesturesModule.InvokeVoidAsync("dispose");
+                await gesturesModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
 
         if (playerModule is not null)
         {
