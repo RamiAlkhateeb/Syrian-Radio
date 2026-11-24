@@ -2204,6 +2204,45 @@ html, body {
 .mini-player-toggle .nxt-icon:not(.is-filled) { stroke-width: 2.4; }
 .ios-playback-hint.is-error { color: #ff9a94; }
 
+/* Privacy policy page */
+.privacy {
+    display: grid;
+    gap: 12px;
+    padding: 0 16px calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+.privacy h2 {
+    margin: 0 0 8px;
+    font-size: var(--fs-lg);
+    font-weight: var(--fw-bold);
+    color: var(--nxt-text);
+}
+
+.privacy p,
+.privacy li {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+    color: var(--nxt-text);
+}
+
+.privacy p + p,
+.privacy p + ul,
+.privacy ul + p { margin-top: 8px; }
+
+.privacy ul {
+    margin: 0;
+    padding-inline-start: 20px;
+    display: grid;
+    gap: 6px;
+}
+
+.settings-footer {
+    margin: 0;
+    padding: 4px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+    text-align: center;
+}
+
 /* Narrow phones: kept last so it wins over the base rules above. */
 @media (max-width: 370px) {
     .radio-brand { gap: 8px; }
