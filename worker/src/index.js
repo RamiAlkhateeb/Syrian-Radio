@@ -32,6 +32,11 @@ export default {
             return nowPlaying(url.searchParams.get("station"), ctx);
         }
 
+        // Audio only on "/": any other path would otherwise open (and waste) an upstream stream.
+        if (url.pathname !== "/") {
+            return new Response("Not found", { status: 404, headers: corsHeaders });
+        }
+
         const headers = new Headers();
         const range = request.headers.get("Range");
         if (range) headers.set("Range", range);

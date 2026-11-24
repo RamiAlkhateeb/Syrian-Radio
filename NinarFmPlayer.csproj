@@ -5,8 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>NinarFmPlayer</RootNamespace>
-    <!-- The shared Nxt.UI submodule is its own project; don't compile its files into this one. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);lib/**</DefaultItemExcludes>
+    <!-- Nxt.UI (submodule) and the tests are their own projects; the worker is JavaScript. Keep them out of this one. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);lib/**;tests/**;worker/**</DefaultItemExcludes>
     <!-- Offline support: the build lists every asset with its hash for the published service worker. -->
     <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
   </PropertyGroup>

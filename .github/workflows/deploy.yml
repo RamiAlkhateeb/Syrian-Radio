@@ -1,4 +1,4 @@
-name: Deploy to Cloudflare Pages
+name: Deploy
 
 on:
   push:
@@ -9,8 +9,15 @@ permissions:
   contents: read
 
 jobs:
-  deploy:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  pages:
+    name: App to Cloudflare Pages
+    needs: test
     runs-on: ubuntu-latest
+    # The Cloudflare secrets live on this environment. Its name is historical (the app was on GitHub Pages
+    # once); renaming it means moving CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to the new one first.
     environment: github-pages
     permissions:
       contents: read
@@ -38,7 +45,34 @@ jobs:
 
       - name: Deploy to Cloudflare Pages
         env:
-          WRANGLER_LOG: debug
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 pages deploy publish/wwwroot --project-name=syrian-radio
+
+  worker:
+    name: Stream proxy worker to Cloudflare
+    needs: test
+    runs-on: ubuntu-latest
+    environment: github-pages
+    # Deployed on every push so the live worker can't fall behind worker/src again.
+    # The API token needs the "Workers Scripts: Edit" permission as well as "Cloudflare Pages: Edit".
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Deploy worker
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
+
+      - name: Check the deployed worker answers /now-playing with JSON
+        run: |
+          for i in 1 2 3 4 5 6; do
+            type=$(curl -s -o /dev/null -w '%{content_type}' --max-time 15 \
+              "https://ninar-fm-stream-proxy.rami13195.workers.dev/now-playing?station=ninar" || true)
+            case "$type" in application/json*) echo "OK: $type"; exit 0;; esac
+            echo "Got '$type', retrying…"; sleep 10
+          done
+          echo "::error::The worker did not answer /now-playing with JSON after deploying"; exit 1

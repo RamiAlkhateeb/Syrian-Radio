@@ -5,27 +5,27 @@
 
 <PageTitle>راديو سوريا - البث المباشر</PageTitle>
 
-<main class="radio-app @(playerOpen ? "player-open" : "")" lang="ar" dir="rtl">
-    <!-- Scrolled past this, the header compacts (homeChrome.js); the header's class is otherwise static. -->
-    <div class="radio-hero-sentinel" aria-hidden="true"></div>
-    <header class="radio-hero">
-        <div class="radio-hero-bar">
-            <div class="radio-brand">
-                <img src="img/logo.png?v=20261025" alt="" class="radio-brand-logo" />
-                <div>
-                    <h1>راديو سوريا</h1>
-                    <p>محطات سورية مباشرة</p>
-                </div>
+<main class="ios-radio-screen" lang="ar" dir="rtl">
+    <div class="ios-radio-container">
+        <header class="ios-radio-top">
+            <div class="ios-brand-badge">
+                <span class="ios-live-indicator @(IsOnAir ? "active" : "")"></span>
+                <span>راديو سوريا</span>
             </div>
-            <nav class="radio-hero-actions" aria-label="أدوات الراديو">
-                <a href="ai" class="radio-hero-btn" title="المساعد الذكي" aria-label="المساعد الذكي"><NxtIcon Name="sparkles" /></a>
-                <button type="button" class="radio-hero-btn" @onclick="OnShareClicked" title="مشاركة التطبيق" aria-label="مشاركة التطبيق"><NxtIcon Name="share" /></button>
-                <a href="settings" class="radio-hero-btn" title="الإعدادات" aria-label="الإعدادات"><NxtIcon Name="settings" /></a>
-            </nav>
-        </div>
-    </header>
+            @if (!IsLiveStream)
+            {
+                <span class="ios-status-pill external">محطة خارجية</span>
+            }
+            else if (isOffline)
+            {
+                <span class="ios-status-pill error">غير متصل</span>
+            }
+            else
+            {
+                <span class="ios-status-pill @statusClass">@statusText</span>
+            }
+        </header>
 
-    <section class="radio-stations" aria-labelledby="stations-title">
         @if (isOffline)
         {
             <div class="offline-banner" role="status">
@@ -33,334 +33,239 @@
                 <span><strong>لا يوجد اتصال بالإنترنت.</strong> ستعمل المحطات عند عودة الاتصال.</span>
             </div>
         }
-        <div class="radio-section-head">
-            <h2 id="stations-title">المحطات</h2>
-            <span>@Stations.Count محطات</span>
-        </div>
 
-        <ul class="station-list">
-            @foreach (var i in SheetOrder)
+        <!-- Main Display: Frequency + Station Name -->
+        <section class="ios-station-display @(ShowEmbed ? "compact" : "")">
+            <div class="ios-station-main">
+                <div class="ios-frequency-wrap" dir="ltr">
+                    <span class="ios-frequency-val">@DisplayFrequency</span>
+                    <span class="ios-frequency-unit">@DisplayUnit</span>
+                </div>
+
+                <h1 class="ios-station-title">@DisplayName</h1>
+            </div>
+
+            @if (nowPlaying is not null)
             {
-                var idx = i;
-                var st = Stations[idx];
-                var isCurrent = idx == currentIndex;
-                var isFav = favorites.Contains(st.Id);
-                var onAirHere = isCurrent && IsOnAir;
-                var failedHere = isCurrent && IsFailed;
-
-                <li class="station-tile @(isCurrent ? "is-current" : "") @(onAirHere ? "is-on-air" : "") @(failedHere ? "is-failed" : "")" style="--tint: @st.Tint">
-                    <button type="button" class="station-tile-main" @onclick="() => OnStationTileClicked(idx)"
-                            aria-label="@(failedHere ? $"إعادة محاولة تشغيل {st.Name}" : st.IsLiveStream ? $"تشغيل {st.Name}" : $"فتح {st.Name}")" aria-current="@(isCurrent ? "true" : null)">
-                        <span class="station-tile-logo"><img src="@st.Logo" alt="" loading="lazy" /></span>
-                        <span class="station-tile-text">
-                            <strong>@st.Name</strong>
-                            @if (isCurrent && nowPlaying is not null)
-                            {
-                                <span class="station-tile-desc is-now-playing" title="@nowPlaying.Title"><NxtIcon Name="headphones" /> @nowPlaying.Title</span>
-                            }
-                            else
-                            {
-                                <span class="station-tile-desc">@st.Description</span>
-                            }
-                            <span class="station-tile-meta">
-                                <span class="station-tile-dial" dir="ltr">@st.Dial</span>
-                                @if (failedHere)
-                                {
-                                    <span class="station-tile-status error">@(isOffline ? "غير متصل" : "انقطع البث") · اضغط لإعادة المحاولة</span>
-                                }
-                                else if (isCurrent && st.IsLiveStream)
-                                {
-                                    <span class="station-tile-status @statusClass">@statusText</span>
-                                }
-                                else if (!st.IsLiveStream)
-                                {
-                                    <span class="station-tile-status external">من موقع المحطة</span>
-                                }
-                            </span>
-                        </span>
-                        <span class="station-tile-state" aria-hidden="true">
-                            @if (onAirHere)
-                            {
-                                <span class="mini-eq"><i></i><i></i><i></i><i></i></span>
-                            }
-                            else if (failedHere)
-                            {
-                                <NxtIcon Name="refresh" />
-                            }
-                            else if (st.IsLiveStream)
-                            {
-                                <NxtIcon Name="play" CssClass="is-filled" />
-                            }
-                            else
-                            {
-                                <NxtIcon Name="external-link" />
-                            }
-                        </span>
-                    </button>
-                    <button type="button" class="station-fav @(isFav ? "on" : "")" @onclick="() => ToggleFavorite(st.Id)"
-                            aria-label="@(isFav ? $"إزالة {st.Name} من المفضلة" : $"إضافة {st.Name} إلى المفضلة")" aria-pressed="@(isFav ? "true" : "false")">
-                        <NxtIcon Name="star" CssClass="@(isFav ? "is-filled" : "")" />
-                    </button>
-                </li>
+                <p class="ios-now-playing" aria-live="polite">
+                    <span class="ios-now-playing-label"><NxtIcon Name="headphones" /> يُبث الآن</span>
+                    <span class="ios-now-playing-title">@nowPlaying.Title</span>
+                </p>
             }
-        </ul>
-    </section>
 
-    <!-- Now playing bar -->
-    <div class="mini-player @(IsOnAir ? "is-on-air" : "")" style="--tint: @CurrentTint">
-        <button type="button" class="mini-player-open" @onclick="OpenPlayer" aria-label="فتح المشغّل: @DisplayName">
-            <span class="mini-player-art">
-                @if (CurrentStation is not null)
-                {
-                    <img src="@CurrentStation.Logo" alt="" />
-                }
-                else
-                {
-                    <NxtIcon Name="radio" />
-                }
-            </span>
-            <span class="mini-player-text">
-                <strong>@DisplayName</strong>
-                @if (nowPlaying is not null)
-                {
-                    <span class="is-now-playing" title="@nowPlaying.Title">@nowPlaying.Title</span>
-                }
-                else
-                {
-                    <span>@(IsFailed ? "انقطع البث · اضغط للمحاولة" : IsLiveStream ? statusText : "من موقع المحطة") · <span dir="ltr">@DisplayFrequency @DisplayUnit</span></span>
-                }
-            </span>
-        </button>
-        @if (IsLiveStream)
-        {
-            <button type="button" class="mini-player-toggle" @onclick="TogglePlay" aria-label="@(isPlaying ? "إيقاف مؤقت" : IsFailed ? "إعادة المحاولة" : "تشغيل")">
-                @if (isPlaying)
-                {
-                    <NxtIcon Name="pause" CssClass="is-filled" />
-                }
-                else if (IsFailed)
-                {
-                    <NxtIcon Name="refresh" />
-                }
-                else
-                {
-                    <NxtIcon Name="play" CssClass="is-filled" />
-                }
+            <button type="button" class="ios-other-stations-btn" @onclick="ToggleStationsSheet">
+                <NxtIcon Name="radio" /> محطات أخرى
             </button>
-        }
-        else
-        {
-            <button type="button" class="mini-player-toggle" @onclick="OpenPlayer" aria-label="فتح @DisplayName"><NxtIcon Name="external-link" /></button>
-        }
-    </div>
+        </section>
 
-    <!-- Full player: always rendered (the tuner's drag handling binds to it once), slid in and out -->
-    <section class="full-player @(playerOpen ? "open" : "")" style="--tint: @CurrentTint" role="dialog" aria-modal="true"
-             aria-label="المشغّل: @DisplayName" aria-hidden="@(playerOpen ? "false" : "true")" inert="@(!playerOpen)">
-        @if (ArtworkUrl is { } backdrop)
-        {
-            <div class="full-player-backdrop" aria-hidden="true"><img src="@backdrop" alt="" /></div>
-        }
-        <header class="full-player-bar">
-            <button type="button" class="full-player-icon-btn" @onclick="ClosePlayer" aria-label="إغلاق المشغّل"><NxtIcon Name="chevron-down" /></button>
-            @if (IsLiveStream)
-            {
-                <span class="ios-status-pill @(isOffline ? "error" : statusClass)">@(isOffline ? "غير متصل" : statusText)</span>
-            }
-            else
-            {
-                <span class="ios-status-pill external">محطة خارجية</span>
-            }
+        <nav class="ios-toolbar" aria-label="أدوات الراديو">
+            <a href="settings" class="ios-tool-btn" title="الإعدادات" aria-label="الإعدادات"><NxtIcon Name="settings" /></a>
+            <button type="button" class="ios-tool-btn" @onclick="ToggleStationsSheet" title="قائمة المحطات" aria-label="قائمة المحطات"><NxtIcon Name="star" /></button>
+            <a href="ai" class="ios-tool-btn" title="المساعد الذكي" aria-label="المساعد الذكي"><NxtIcon Name="sparkles" /></a>
+            <button type="button" class="ios-tool-btn" @onclick="OnShareClicked" title="مشاركة التطبيق" aria-label="مشاركة التطبيق"><NxtIcon Name="share" /></button>
             @if (CurrentStation is { } site && !string.IsNullOrEmpty(site.Href))
             {
-                <a href="@site.Href" target="_blank" rel="noopener noreferrer" class="full-player-icon-btn" title="زيارة موقع @site.Name" aria-label="زيارة موقع @site.Name"><NxtIcon Name="globe" /></a>
+                <a href="@site.Href" target="_blank" rel="noopener noreferrer" class="ios-tool-btn" title="زيارة موقع @site.Name" aria-label="زيارة موقع @site.Name"><NxtIcon Name="globe" /></a>
             }
-            else
-            {
-                <span class="full-player-icon-btn is-placeholder" aria-hidden="true"></span>
-            }
-        </header>
+        </nav>
 
-        <div class="full-player-body">
-            <section class="ios-station-display @(ShowEmbed ? "compact" : "")">
-                <div class="full-player-art @(IsOnAir ? "is-on-air" : "") @(nowPlaying?.Artwork is not null ? "has-artwork" : "")"
-                     title="@(CurrentStation is not null ? "اسحب يميناً أو يساراً لتغيير المحطة" : null)">
-                    @if (CurrentStation is not null)
-                    {
-                        <img src="@ArtworkUrl" alt="" draggable="false" />
-                    }
-                    else
-                    {
-                        <NxtIcon Name="radio" />
-                    }
-                </div>
-                <div class="ios-station-main">
-                    <div class="ios-frequency-wrap" dir="ltr">
-                        <span class="ios-frequency-val">@DisplayFrequency</span>
-                        <span class="ios-frequency-unit">@DisplayUnit</span>
-                    </div>
-                    <h2 class="ios-station-title">@DisplayName</h2>
-                    @if (nowPlaying is not null)
-                    {
-                        <p class="full-player-now" aria-live="polite">
-                            <span class="full-player-now-label"><NxtIcon Name="headphones" /> يُبث الآن</span>
-                            <span class="full-player-now-title">@nowPlaying.Title</span>
-                        </p>
-                    }
-                </div>
-            </section>
+        <!-- FM Frequency Tuner Scale -->
+        <section class="ios-tuner-section @(ShowEmbed ? "is-hidden" : "") @(IsOnAir ? "on-air" : "")">
+            <div id="tuner-viewport" class="ios-tuner-viewport">
+                <div class="ios-tuner-needle" aria-hidden="true"></div>
+                @if (IsOnAir)
+                {
+                    <div class="ios-tuner-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                }
 
-            <!-- FM Frequency Tuner Scale -->
-            <section class="ios-tuner-section @(ShowEmbed ? "is-hidden" : "") @(IsOnAir ? "on-air" : "")">
-                <div id="tuner-viewport" class="ios-tuner-viewport">
-                    <!-- Center Red Needle Indicator -->
-                    <div class="ios-tuner-needle" aria-hidden="true"></div>
-                    @if (IsOnAir)
+                <div id="tuner-track" class="ios-tuner-track" style="transform: translateX(@(TunerOffsetStyle)px);" dir="ltr">
+                    @for (int mhz = 86; mhz <= 106; mhz++)
                     {
-                        <div class="ios-tuner-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-                    }
-
-                    <!-- Tuner Scale Track -->
-                    <div id="tuner-track" class="ios-tuner-track" style="transform: translateX(@(TunerOffsetStyle)px);" dir="ltr">
-                        @for (int mhz = 86; mhz <= 106; mhz++)
-                        {
-                            var freqVal = mhz;
-                            var isStationNear = Stations.Any(s => Math.Abs(s.Frequency - freqVal) < 0.25 || (int)Math.Round(s.Frequency) == freqVal);
-                            <div class="ios-tuner-unit @(isStationNear ? "station-mark" : "")" @onclick="() => TuneToMhz(freqVal)">
-                                <div class="ios-tuner-mark major"></div>
-                                <span class="ios-tuner-num">@freqVal</span>
-                                <div class="ios-tuner-subticks">
-                                    <div class="ios-tuner-mark minor"></div>
-                                    <div class="ios-tuner-mark minor"></div>
-                                    <div class="ios-tuner-mark minor"></div>
-                                    <div class="ios-tuner-mark minor"></div>
-                                    <div class="ios-tuner-mark med"></div>
-                                    <div class="ios-tuner-mark minor"></div>
-                                    <div class="ios-tuner-mark minor"></div>
-                                    <div class="ios-tuner-mark minor"></div>
-                                    <div class="ios-tuner-mark minor"></div>
-                                </div>
+                        var freqVal = mhz;
+                        var isStationNear = Stations.Any(s => Math.Abs(s.Frequency - freqVal) < 0.25 || (int)Math.Round(s.Frequency) == freqVal);
+                        <div class="ios-tuner-unit @(isStationNear ? "station-mark" : "")" @onclick="() => TuneToMhz(freqVal)">
+                            <div class="ios-tuner-mark major"></div>
+                            <span class="ios-tuner-num">@freqVal</span>
+                            <div class="ios-tuner-subticks">
+                                <div class="ios-tuner-mark minor"></div>
+                                <div class="ios-tuner-mark minor"></div>
+                                <div class="ios-tuner-mark minor"></div>
+                                <div class="ios-tuner-mark minor"></div>
+                                <div class="ios-tuner-mark med"></div>
+                                <div class="ios-tuner-mark minor"></div>
+                                <div class="ios-tuner-mark minor"></div>
+                                <div class="ios-tuner-mark minor"></div>
+                                <div class="ios-tuner-mark minor"></div>
                             </div>
-                        }
-                    </div>
-                </div>
-
-                <!-- Invisible range input for accessibility -->
-                <input type="range"
-                       class="ios-tuner-slider"
-                       dir="ltr"
-                       min="86.0"
-                       max="106.0"
-                       step="0.1"
-                       value="@currentFrequency.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
-                       aria-label="ضبط التردد"
-                       @oninput="OnSliderInput" />
-            </section>
-
-            @if (ShowEmbed)
-            {
-                <!-- External station: its own page sits where the tuner roller is -->
-                <section class="ios-embed-section" aria-label="موقع @CurrentStation!.Name">
-                    <iframe @key="CurrentStation.Id" id="@embedFrameId" class="ios-embed-frame" src="@CurrentStation.EmbedUrl" title="@CurrentStation.Name"
-                            loading="lazy" referrerpolicy="no-referrer"
-                            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
-                    @if (embedFailed)
-                    {
-                        <div class="ios-embed-fallback">
-                            <img src="@CurrentStation.Logo" alt="" class="ios-embed-fallback-logo" />
-                            <p>تعذّر عرض موقع @CurrentStation.Name هنا.</p>
                         </div>
                     }
-                    <a class="ios-embed-open" href="@CurrentStation.Href" target="_blank" rel="noopener noreferrer">فتح الموقع في صفحة جديدة <NxtIcon Name="external-link" /></a>
-                </section>
-            }
-
-            <!-- Audio Player Controls -->
-            <section class="ios-controls-section">
-                <!-- Media controls are not mirrored in RTL: previous on the left, next on the right. -->
-                <div class="ios-playback-row" dir="ltr">
-                    <button type="button" class="ios-step-btn" @onclick="PrevStation" aria-label="المحطة السابقة">
-                        <NxtIcon Name="skip-back" CssClass="is-filled" />
-                    </button>
-
-                    <!-- Big Play/Pause / Launch Button -->
-                    @if (IsLiveStream)
-                    {
-                        <button type="button"
-                                class="ios-play-btn @(isPlaying ? "playing" : "")"
-                                @onclick="TogglePlay"
-                                aria-label="@(isPlaying ? "إيقاف مؤقت" : IsFailed ? "إعادة المحاولة" : "تشغيل")">
-                            @if (IsFailed)
-                            {
-                                <NxtIcon Name="refresh" />
-                            }
-                            else
-                            {
-                                <NxtIcon Name="@(isPlaying ? "pause" : "play")" CssClass="is-filled" />
-                            }
-                        </button>
-                    }
-                    else
-                    {
-                        <button type="button"
-                                class="ios-play-btn external"
-                                @onclick="OpenExternalStation"
-                                aria-label="فتح البث الرسمي لـ @CurrentStation?.Name">
-                            <NxtIcon Name="external-link" />
-                        </button>
-                    }
-
-                    <button type="button" class="ios-step-btn" @onclick="NextStation" aria-label="المحطة التالية">
-                        <NxtIcon Name="skip-forward" CssClass="is-filled" />
-                    </button>
                 </div>
+            </div>
 
-                <div class="ios-playback-hint @(IsFailed ? "is-error" : "")">
-                    @if (IsFailed)
-                    {
-                        @(isOffline ? "لا يوجد اتصال بالإنترنت. سيعود البث تلقائياً عند عودة الاتصال." : $"تعذّر الاتصال بـ{CurrentStation!.Name}. اضغط لإعادة المحاولة.")
-                    }
-                    else if (CurrentStation != null)
-                    {
-                        @if (CurrentStation.IsLiveStream)
+            <!-- Invisible range input for accessibility -->
+            <input type="range"
+                   class="ios-tuner-slider"
+                   dir="ltr"
+                   min="86.0"
+                   max="106.0"
+                   step="0.1"
+                   value="@currentFrequency.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                   aria-label="ضبط التردد"
+                   @oninput="OnSliderInput" />
+        </section>
+
+        @if (ShowEmbed)
+        {
+            <!-- External station: its own page sits where the tuner roller is -->
+            <section class="ios-embed-section" aria-label="موقع @CurrentStation!.Name">
+                <iframe @key="CurrentStation.Id" id="@embedFrameId" class="ios-embed-frame" src="@CurrentStation.EmbedUrl" title="@CurrentStation.Name"
+                        loading="lazy" referrerpolicy="no-referrer"
+                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+                @if (embedFailed)
+                {
+                    <div class="ios-embed-fallback">
+                        <img src="@CurrentStation.Logo" alt="" class="ios-embed-fallback-logo" />
+                        <p>تعذّر عرض موقع @CurrentStation.Name هنا.</p>
+                    </div>
+                }
+                <a class="ios-embed-open" href="@CurrentStation.Href" target="_blank" rel="noopener noreferrer">فتح الموقع في صفحة جديدة <NxtIcon Name="external-link" /></a>
+            </section>
+        }
+
+        <!-- Audio Player Controls -->
+        <section class="ios-controls-section">
+            <!-- Media controls are not mirrored in RTL: previous on the left, next on the right. -->
+            <div class="ios-playback-row" dir="ltr">
+                <button type="button" class="ios-step-btn" @onclick="PrevStation" aria-label="المحطة السابقة">
+                    <NxtIcon Name="skip-back" CssClass="is-filled" />
+                </button>
+
+                @if (IsLiveStream)
+                {
+                    <button type="button"
+                            class="ios-play-btn @(isPlaying ? "playing" : "") @(IsFailed ? "is-failed" : "")"
+                            @onclick="TogglePlay"
+                            aria-label="@(isPlaying ? "إيقاف مؤقت" : IsFailed ? "إعادة المحاولة" : "تشغيل")">
+                        @if (IsFailed)
                         {
-                            @(isPlaying ? $"البث المباشر يعمل لـ {CurrentStation.Name}" : $"اضغط للاستماع إلى البث المباشر لـ {CurrentStation.Name}")
+                            <NxtIcon Name="refresh" />
                         }
                         else
                         {
-                            @(CurrentStation.EmbedUrl is null ? $"اضغط للفتح على الموقع الرسمي لـ {CurrentStation.Name}" : $"استمع من صفحة {CurrentStation.Name} أعلاه")
+                            <NxtIcon Name="@(isPlaying ? "pause" : "play")" CssClass="is-filled" />
                         }
+                    </button>
+                }
+                else
+                {
+                    <button type="button"
+                            class="ios-play-btn external"
+                            @onclick="OpenExternalStation"
+                            aria-label="فتح البث الرسمي لـ @CurrentStation?.Name">
+                        <NxtIcon Name="external-link" />
+                    </button>
+                }
+
+                <button type="button" class="ios-step-btn" @onclick="NextStation" aria-label="المحطة التالية">
+                    <NxtIcon Name="skip-forward" CssClass="is-filled" />
+                </button>
+            </div>
+
+            <div class="ios-playback-hint @(IsFailed ? "is-error" : "")">
+                @if (IsFailed)
+                {
+                    @(isOffline ? "لا يوجد اتصال بالإنترنت. سيعود البث تلقائياً عند عودة الاتصال." : $"تعذّر الاتصال بـ{CurrentStation!.Name}. اضغط لإعادة المحاولة.")
+                }
+                else if (CurrentStation != null)
+                {
+                    @if (CurrentStation.IsLiveStream)
+                    {
+                        @(isPlaying ? $"البث المباشر يعمل لـ {CurrentStation.Name}" : $"اضغط للاستماع إلى البث المباشر لـ {CurrentStation.Name}")
                     }
                     else
                     {
-                        @(isPlaying ? "صوت التشويش يعمل الآن" : "ابحث عن محطة أو استمع لصوت التشويش")
+                        @(CurrentStation.EmbedUrl is null ? $"اضغط للفتح على الموقع الرسمي لـ {CurrentStation.Name}" : $"استمع من صفحة {CurrentStation.Name} أعلاه")
                     }
-                </div>
+                }
+                else
+                {
+                    @(isPlaying ? "صوت التشويش يعمل الآن" : "ابحث عن محطة أو استمع لصوت التشويش")
+                }
+            </div>
 
-                <!-- Volume Control Bar -->
-                <div class="ios-volume-container" dir="ltr">
-                    <span class="ios-vol-icon min"><NxtIcon Name="volume-1" /></span>
-                    <input type="range"
-                           class="ios-volume-slider"
-                           min="0"
-                           max="100"
-                           value="@volume"
-                           aria-label="مستوى الصوت"
-                           @oninput="OnVolumeChanged" />
-                    <span class="ios-vol-icon max"><NxtIcon Name="volume-2" /></span>
-                </div>
+            <div class="ios-volume-container" dir="ltr">
+                <span class="ios-vol-icon min"><NxtIcon Name="volume-1" /></span>
+                <input type="range"
+                       class="ios-volume-slider"
+                       min="0"
+                       max="100"
+                       value="@volume"
+                       aria-label="مستوى الصوت"
+                       @oninput="OnVolumeChanged" />
+                <span class="ios-vol-icon max"><NxtIcon Name="volume-2" /></span>
+            </div>
 
-                <button type="button" class="ios-sleep-btn @(sleepMinutes > 0 ? "on" : "")" @onclick="CycleSleepTimer">
-                    <NxtIcon Name="moon" />
-                    @(sleepMinutes > 0 ? $"مؤقت النوم: {sleepMinutes} دقيقة" : "مؤقت النوم")
-                </button>
-            </section>
-        </div>
-    </section>
+            <button type="button" class="ios-sleep-btn @(sleepMinutes > 0 ? "on" : "")" @onclick="CycleSleepTimer">
+                <NxtIcon Name="moon" />
+                @(sleepMinutes > 0 ? $"مؤقت النوم: {sleepMinutes} دقيقة" : "مؤقت النوم")
+            </button>
+        </section>
+    </div>
 
     <!-- Hidden audio element for in-page live playback -->
     <audio id="@audioElementId" preload="none"></audio>
 </main>
+
+<!-- Bottom Sheet: Stations Drawer -->
+@if (showStationsSheet)
+{
+    <div class="ios-sheet-backdrop" @onclick="ToggleStationsSheet" role="presentation">
+        <section class="ios-stations-sheet" role="dialog" aria-modal="true" aria-labelledby="stations-sheet-title" @onclick:stopPropagation>
+            <header class="ios-sheet-header">
+                <div class="ios-sheet-grabber"></div>
+                <div class="ios-sheet-title-row">
+                    <h2 id="stations-sheet-title">محطات الراديو</h2>
+                    <button type="button" class="ios-sheet-close" @onclick="ToggleStationsSheet" aria-label="إغلاق"><NxtIcon Name="x" /></button>
+                </div>
+            </header>
+
+            <div class="ios-stations-list">
+                @foreach (var i in SheetOrder)
+                {
+                    var idx = i;
+                    var st = Stations[idx];
+                    var isCurrent = idx == currentIndex;
+                    var isFav = favorites.Contains(st.Id);
+
+                    <div class="ios-station-item @(isCurrent ? "active" : "")">
+                        <button type="button" class="ios-station-item-main" @onclick="() => SelectStationFromSheet(idx)" aria-current="@(isCurrent ? "true" : null)">
+                            <img src="@st.Logo" alt="" class="ios-station-item-logo" />
+                            <span class="ios-station-item-info">
+                                <span class="ios-station-item-title-row">
+                                    <strong class="ios-station-item-name">@st.Name</strong>
+                                    <span class="ios-station-item-badge">@st.Dial</span>
+                                </span>
+                                <span class="ios-station-item-desc">@(isCurrent && nowPlaying is not null ? nowPlaying.Title : st.Description)</span>
+                            </span>
+                            @if (st.IsLiveStream)
+                            {
+                                <span class="ios-item-btn live"><NxtIcon Name="play" CssClass="is-filled" /><span class="ios-item-btn-text">استمع</span></span>
+                            }
+                            else
+                            {
+                                <span class="ios-item-btn external"><span class="ios-item-btn-text">الموقع</span><NxtIcon Name="external-link" /></span>
+                            }
+                        </button>
+                        <button type="button" class="ios-fav-btn @(isFav ? "on" : "")" @onclick="() => ToggleFavorite(st.Id)"
+                                aria-label="@(isFav ? $"إزالة {st.Name} من المفضلة" : $"إضافة {st.Name} إلى المفضلة")" aria-pressed="@(isFav ? "true" : "false")">
+                            <NxtIcon Name="star" CssClass="@(isFav ? "is-filled" : "")" />
+                        </button>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+}
 
 <!-- Share Toast Feedback -->
 @if (!string.IsNullOrEmpty(shareToastMessage))
@@ -405,7 +310,6 @@
     private int sleepMinutes;
     private System.Threading.Timer? sleepTimer;
     private IEnumerable<int> SheetOrder => Enumerable.Range(0, Stations.Count).OrderBy(i => favorites.Contains(Stations[i].Id) ? 0 : 1);
-    private string CurrentTint => CurrentStation?.Tint ?? "#8c1d40";
     private readonly string embedFrameId = "syrian-radio-embed";
     private bool embedFailed;
 
@@ -442,16 +346,13 @@
     private string statusClass = "idle";
     private string statusText = "جاهز";
 
-    // Full player (slides up over the station list) and toasts
-    private bool playerOpen;
+    private bool showStationsSheet;
 
     // "Now playing" from the stream proxy worker, polled while a supported station plays.
     private sealed record NowPlayingInfo(string Title, string? Artwork);
     private NowPlayingInfo? nowPlaying;
     private string? nowPlayingFor;
     private System.Threading.Timer? nowPlayingTimer;
-    private IJSObjectReference? gesturesModule;
-    private string? ArtworkUrl => nowPlaying?.Artwork ?? CurrentStation?.Logo;
     private string? shareToastMessage;
     private string whatsappShareUrl = "";
     private System.Threading.Timer? toastTimer;
@@ -487,14 +388,12 @@
 
         try
         {
-            gesturesModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/gestures.js");
-            await gesturesModule.InvokeVoidAsync("init", dotNetRef);
             chromeModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/homeChrome.js");
             await chromeModule.InvokeVoidAsync("init", dotNetRef);
         }
         catch (Exception ex)
         {
-            Console.WriteLine("Error initializing gestures: " + ex.Message);
+            Console.WriteLine("Error initializing network status: " + ex.Message);
         }
 
         try
@@ -770,8 +669,13 @@
         }), null, TimeSpan.FromMinutes(sleepMinutes), System.Threading.Timeout.InfiniteTimeSpan);
     }
 
-    private void OpenPlayer() => playerOpen = true;
-    private void ClosePlayer() => playerOpen = false;
+    private void ToggleStationsSheet() => showStationsSheet = !showStationsSheet;
+
+    private void SelectStationFromSheet(int index)
+    {
+        showStationsSheet = false;
+        _ = ChangeFrequencyAndStation(Stations[index].Frequency, updateTunerJs: true);
+    }
 
     // Network: remember to resume when a stream dropped because the connection went away.
     [JSInvokable]
@@ -793,12 +697,9 @@
     {
         if (RadioStations.Find(stationId) is { } st && st != CurrentStation)
             await ChangeFrequencyAndStation(st.Frequency, updateTunerJs: true);
-        playerOpen = false;
+        showStationsSheet = false;
         StateHasChanged();
     });
-
-    [JSInvokable] public Task GestureOpenPlayer() => InvokeAsync(() => { playerOpen = true; StateHasChanged(); });
-    [JSInvokable] public Task GestureClosePlayer() => InvokeAsync(() => { playerOpen = false; StateHasChanged(); });
 
     // Poll the current station's title while it plays; stop (and forget it) on pause, error or station change.
     private void UpdateNowPlayingPolling()
@@ -844,23 +745,6 @@
                 await playerModule.InvokeVoidAsync("setMediaSession", st.Name, "راديو سوريا", st.Logo, dotNetRef);
         }
         catch { }
-    }
-
-    // Tap a card: a live station starts playing (the list stays in view, the bar below shows it);
-    // tapping the station that is already on air, or a website-only station, opens the full player.
-    private async Task OnStationTileClicked(int index)
-    {
-        var st = Stations[index];
-        if (index == currentIndex)
-        {
-            if (st.IsLiveStream && !isPlaying) await TogglePlay();
-            else playerOpen = true;
-            return;
-        }
-
-        await ChangeFrequencyAndStation(st.Frequency, updateTunerJs: true);
-        if (!st.IsLiveStream) playerOpen = true;
-        else if (!isPlaying) await TogglePlay();
     }
 
     private sealed record ShareResult(bool Success, string Method);
@@ -919,16 +803,6 @@
             {
                 await chromeModule.InvokeVoidAsync("dispose");
                 await chromeModule.DisposeAsync();
-            }
-            catch (JSDisconnectedException) { }
-        }
-
-        if (gesturesModule is not null)
-        {
-            try
-            {
-                await gesturesModule.InvokeVoidAsync("dispose");
-                await gesturesModule.DisposeAsync();
             }
             catch (JSDisconnectedException) { }
         }

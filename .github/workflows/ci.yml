@@ -1,0 +1,48 @@
+name: CI
+
+# Build and test every pull request, so a broken change is caught before it reaches main.
+# deploy.yml runs the same checks before it deploys.
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Unit tests (stations, demo assistant)
+        run: dotnet test tests/NinarFmPlayer.Tests -c Release
+
+      - name: Publish Blazor WebAssembly app
+        run: dotnet publish NinarFmPlayer.csproj -c Release -o publish
+
+  worker:
+    name: Worker tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Worker tests
+        working-directory: worker
+        run: npm test

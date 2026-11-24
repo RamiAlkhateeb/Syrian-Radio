@@ -1,0 +1,26 @@
+name: Stream check
+
+# Every day, ask each live station's stream (and the deployed worker's /now-playing) for a few bytes.
+# A red run means a station stopped answering or the worker is out of date: see the job log for which.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  streams:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Check every stream URL
+        run: node scripts/check-streams.mjs

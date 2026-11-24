@@ -1,18 +1,9 @@
-// Home page chrome: compact sticky header, online/offline status, and installed-app shortcut launches.
+// Home page: online/offline status and installed-app shortcut launches.
 
 let cleanups = [];
 
 export function init(dotNet) {
     dispose();
-
-    // Once the sentinel at the very top scrolls out of view, the sticky header is "stuck": compact it.
-    const header = document.querySelector(".radio-hero");
-    const sentinel = document.querySelector(".radio-hero-sentinel");
-    if (header && sentinel && "IntersectionObserver" in window) {
-        const io = new IntersectionObserver(([entry]) => header.classList.toggle("is-stuck", !entry.isIntersecting));
-        io.observe(sentinel);
-        cleanups.push(() => io.disconnect());
-    }
 
     const report = () => dotNet.invokeMethodAsync("OnNetworkChanged", navigator.onLine).catch(() => {});
     window.addEventListener("online", report);
