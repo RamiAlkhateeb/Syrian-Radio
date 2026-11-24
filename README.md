@@ -19,13 +19,15 @@ Open the `https://localhost:<port>` address printed by the command. Stop the ser
 - `Pages/Index.razor`: the radio home: station cards, a now-playing bar, and a full player sheet (FM tuner, controls, sleep timer, embedded station pages).
 - `Pages/Assistant.razor`: AI song assistant (up to two short questions, then a list of songs to tap, then a YouTube link for the chosen one).
 - `Shared/RadioStations.cs`: the station list shared by the player and the assistant.
-- `wwwroot/js/radioPlayer.js`: native audio (incl. HLS via hls.js), auto-reconnect, Media Session, tuner.
+- `wwwroot/js/radioPlayer.js`: native audio (incl. HLS via hls.js), auto-reconnect, Media Session, tuner, now-playing lookup.
+- `wwwroot/js/gestures.js`: swipe the now-playing bar up to open the player, drag the player down to close it, swipe its artwork to change station.
 - `wwwroot/css/app.css`: visual styling.
 - `lib/Nxt.UI`: shared UI library (git submodule).
 
 ## Stream sources
 
 - Ninar FM's origin is HTTP-only, so HTTPS deployments play it through the Cloudflare Worker in `worker/`.
+- The same Worker answers `/now-playing?station=ninar|sham|rozana` with the current song (ICY stream metadata for Ninar and Sham, radio.co's status API for Rozana). The app hides the line when there is no title. The Worker is deployed by hand: `cd worker && npx wrangler deploy`.
 - Rozana FM (radio.co) and Sham FM (Shoutcast over HTTPS) play directly.
 - Radio Damascus is an HLS stream (`.m3u8`); browsers without native HLS load hls.js from jsDelivr on demand.
 - If a native stream keeps failing, stations with an `EmbedUrl` show their own website inside the app instead.

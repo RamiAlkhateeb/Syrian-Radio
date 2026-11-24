@@ -2,6 +2,7 @@ namespace NinarFmPlayer.Shared;
 
 // EmbedUrl is the station's own page, shown in the app when it has no native stream or the native stream fails.
 // Tint is the station's brand colour (taken from its logo); the station card and the player are tinted with it.
+// HasNowPlaying: the stream proxy worker can report the current song/programme for this station (worker/src/index.js).
 public sealed record RadioStation(
     string Id,
     string Name,
@@ -17,7 +18,8 @@ public sealed record RadioStation(
     bool UseProxy,
     bool IsLiveStream,
     string? EmbedUrl = null,
-    string Tint = "#8c1d40");
+    string Tint = "#8c1d40",
+    bool HasNowPlaying = false);
 
 /// <summary>The station list, shared by the player (Index) and the AI assistant.</summary>
 public static class RadioStations
@@ -38,7 +40,8 @@ public static class RadioStations
             "http://ninarfm.grtvstream.com:8896/",
             true,
             true,
-            Tint: "#db1213"),
+            Tint: "#db1213",
+            HasNowPlaying: true),
 
         new RadioStation(
             "sham",
@@ -55,7 +58,8 @@ public static class RadioStations
             false,
             true,
             "https://sham.fm/",
-            Tint: "#0179ba"),
+            Tint: "#0179ba",
+            HasNowPlaying: true),
 
         new RadioStation(
             "damascus",
@@ -104,7 +108,8 @@ public static class RadioStations
             "https://stream.radio.co/sea7ed1c60/listen",
             false,
             true,
-            Tint: "#0ba89f")
+            Tint: "#0ba89f",
+            HasNowPlaying: true)
     ];
 
     public static RadioStation? Find(string? id) => All.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));

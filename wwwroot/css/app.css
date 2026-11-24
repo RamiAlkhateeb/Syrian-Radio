@@ -1692,6 +1692,7 @@ html, body {
     z-index: 120;
     display: flex;
     flex-direction: column;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     color: #fff;
@@ -1836,6 +1837,99 @@ html, body {
     .full-player.open { transition: none; }
     .mini-eq i { animation: none; transform: scaleY(.6); }
     .mini-eq i:nth-child(2n) { transform: scaleY(.9); }
+}
+
+/* Now playing (song/programme title from the stream proxy) */
+.station-tile-desc.is-now-playing {
+    color: color-mix(in srgb, var(--tint) 70%, var(--nxt-text));
+    font-weight: 700;
+}
+
+.station-tile-desc .nxt-icon {
+    width: 13px;
+    height: 13px;
+    vertical-align: -2px;
+}
+
+.mini-player-text > .is-now-playing { opacity: .92; font-weight: 600; }
+
+.full-player-now {
+    margin: 6px 0 0;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+
+.full-player-now-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: #ffcf8a;
+}
+
+.full-player-now-label .nxt-icon { width: 13px; height: 13px; }
+
+.full-player-now-title {
+    max-width: 100%;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, .88);
+    text-align: center;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Blurred artwork behind the player (Apple Music style), kept dim so text stays legible. */
+/* The wrapper clips the oversized blur so it adds no scrollable overflow to the sheet. */
+.full-player-backdrop {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 75%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+
+.full-player-backdrop img {
+    position: absolute;
+    inset: -20%;
+    width: 140%;
+    height: 140%;
+    object-fit: cover;
+    filter: blur(56px) saturate(1.6);
+    opacity: .45;
+    transform: translateZ(0);
+}
+
+.full-player-bar,
+.full-player-body {
+    position: relative;
+    z-index: 1;
+}
+
+/* Song artwork fills the tile; station logos keep their padded white tile. */
+.full-player-art.has-artwork { padding: 0; overflow: hidden; }
+.full-player-art.has-artwork img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
+.full-player-art img { -webkit-user-drag: none; user-select: none; }
+
+/* Gesture handles: the script handles drags here instead of the browser scrolling. */
+.mini-player,
+.full-player-bar,
+.full-player .ios-station-display { touch-action: none; }
+
+.full-player-art {
+    cursor: grab;
+    transition: box-shadow .3s ease, transform .25s ease;
 }
 
 /* Narrow phones: kept last so it wins over the base rules above. */
