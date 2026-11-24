@@ -52,5 +52,10 @@ async function onFetch(request) {
     const cached = shouldServeIndexHtml
         ? await cache.match("index.html")
         : await cache.match(request, { ignoreSearch: true });
-    return cached || fetch(request);
+    if (!cached) return fetch(request);
+    // Cloudflare Pages answers /index.html with a redirect to /, so the cached copy is a "redirected"
+    // response. Browsers reject those for page navigations (the page fails to load): hand back a clean copy.
+    return cached.redirected
+        ? new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers: cached.headers })
+        : cached;
 }
