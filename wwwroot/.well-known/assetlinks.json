@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.ramialkhateeb.syrianradio",
+        "sha256_cert_fingerprints": ["57:A1:85:88:8B:B2:AB:B4:DF:28:C8:D1:A8:CB:10:95:5B:E8:1A:91:5F:D0:38:1A:99:83:52:E6:6C:05:5D:52"]
+      }
+    }]

@@ -19,7 +19,8 @@ const offlineAssetsExclude = [
     /^service-worker\.js$/,
     /^version\.json$/,                   // the update banner must always see the live version
     /^img\/(install-|step )/,            // install-guide photos: large and only useful online
-    /^img\/screenshots\//                // store-listing screenshots
+    /^img\/screenshots\//,               // store-listing screenshots
+    /^\.well-known\//                    // Android app verification, read by Google's servers
 ];
 
 const base = "/";
