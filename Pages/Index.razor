@@ -6,6 +6,8 @@
 <PageTitle>راديو سوريا - البث المباشر</PageTitle>
 
 <main class="radio-app @(playerOpen ? "player-open" : "")" lang="ar" dir="rtl">
+    <!-- Scrolled past this, the header compacts (homeChrome.js); the header's class is otherwise static. -->
+    <div class="radio-hero-sentinel" aria-hidden="true"></div>
     <header class="radio-hero">
         <div class="radio-hero-bar">
             <div class="radio-brand">
@@ -24,6 +26,13 @@
     </header>
 
     <section class="radio-stations" aria-labelledby="stations-title">
+        @if (isOffline)
+        {
+            <div class="offline-banner" role="status">
+                <NxtIcon Name="cloud-off" />
+                <span><strong>لا يوجد اتصال بالإنترنت.</strong> ستعمل المحطات عند عودة الاتصال.</span>
+            </div>
+        }
         <div class="radio-section-head">
             <h2 id="stations-title">المحطات</h2>
             <span>@Stations.Count محطات</span>
@@ -37,10 +46,11 @@
                 var isCurrent = idx == currentIndex;
                 var isFav = favorites.Contains(st.Id);
                 var onAirHere = isCurrent && IsOnAir;
+                var failedHere = isCurrent && IsFailed;
 
-                <li class="station-tile @(isCurrent ? "is-current" : "") @(onAirHere ? "is-on-air" : "")" style="--tint: @st.Tint">
+                <li class="station-tile @(isCurrent ? "is-current" : "") @(onAirHere ? "is-on-air" : "") @(failedHere ? "is-failed" : "")" style="--tint: @st.Tint">
                     <button type="button" class="station-tile-main" @onclick="() => OnStationTileClicked(idx)"
-                            aria-label="@(st.IsLiveStream ? $"تشغيل {st.Name}" : $"فتح {st.Name}")" aria-current="@(isCurrent ? "true" : null)">
+                            aria-label="@(failedHere ? $"إعادة محاولة تشغيل {st.Name}" : st.IsLiveStream ? $"تشغيل {st.Name}" : $"فتح {st.Name}")" aria-current="@(isCurrent ? "true" : null)">
                         <span class="station-tile-logo"><img src="@st.Logo" alt="" loading="lazy" /></span>
                         <span class="station-tile-text">
                             <strong>@st.Name</strong>
@@ -54,7 +64,11 @@
                             }
                             <span class="station-tile-meta">
                                 <span class="station-tile-dial" dir="ltr">@st.Dial</span>
-                                @if (isCurrent && st.IsLiveStream)
+                                @if (failedHere)
+                                {
+                                    <span class="station-tile-status error">@(isOffline ? "غير متصل" : "انقطع البث") · اضغط لإعادة المحاولة</span>
+                                }
+                                else if (isCurrent && st.IsLiveStream)
                                 {
                                     <span class="station-tile-status @statusClass">@statusText</span>
                                 }
@@ -68,6 +82,10 @@
                             @if (onAirHere)
                             {
                                 <span class="mini-eq"><i></i><i></i><i></i><i></i></span>
+                            }
+                            else if (failedHere)
+                            {
+                                <NxtIcon Name="refresh" />
                             }
                             else if (st.IsLiveStream)
                             {
@@ -109,16 +127,20 @@
                 }
                 else
                 {
-                    <span>@(IsLiveStream ? statusText : "من موقع المحطة") · <span dir="ltr">@DisplayFrequency @DisplayUnit</span></span>
+                    <span>@(IsFailed ? "انقطع البث · اضغط للمحاولة" : IsLiveStream ? statusText : "من موقع المحطة") · <span dir="ltr">@DisplayFrequency @DisplayUnit</span></span>
                 }
             </span>
         </button>
         @if (IsLiveStream)
         {
-            <button type="button" class="mini-player-toggle" @onclick="TogglePlay" aria-label="@(isPlaying ? "إيقاف مؤقت" : "تشغيل")">
+            <button type="button" class="mini-player-toggle" @onclick="TogglePlay" aria-label="@(isPlaying ? "إيقاف مؤقت" : IsFailed ? "إعادة المحاولة" : "تشغيل")">
                 @if (isPlaying)
                 {
                     <NxtIcon Name="pause" CssClass="is-filled" />
+                }
+                else if (IsFailed)
+                {
+                    <NxtIcon Name="refresh" />
                 }
                 else
                 {
@@ -143,7 +165,7 @@
             <button type="button" class="full-player-icon-btn" @onclick="ClosePlayer" aria-label="إغلاق المشغّل"><NxtIcon Name="chevron-down" /></button>
             @if (IsLiveStream)
             {
-                <span class="ios-status-pill @statusClass">@statusText</span>
+                <span class="ios-status-pill @(isOffline ? "error" : statusClass)">@(isOffline ? "غير متصل" : statusText)</span>
             }
             else
             {
@@ -267,8 +289,15 @@
                         <button type="button"
                                 class="ios-play-btn @(isPlaying ? "playing" : "")"
                                 @onclick="TogglePlay"
-                                aria-label="@(isPlaying ? "إيقاف مؤقت" : "تشغيل")">
-                            <NxtIcon Name="@(isPlaying ? "pause" : "play")" CssClass="is-filled" />
+                                aria-label="@(isPlaying ? "إيقاف مؤقت" : IsFailed ? "إعادة المحاولة" : "تشغيل")">
+                            @if (IsFailed)
+                            {
+                                <NxtIcon Name="refresh" />
+                            }
+                            else
+                            {
+                                <NxtIcon Name="@(isPlaying ? "pause" : "play")" CssClass="is-filled" />
+                            }
                         </button>
                     }
                     else
@@ -286,8 +315,12 @@
                     </button>
                 </div>
 
-                <div class="ios-playback-hint">
-                    @if (CurrentStation != null)
+                <div class="ios-playback-hint @(IsFailed ? "is-error" : "")">
+                    @if (IsFailed)
+                    {
+                        @(isOffline ? "لا يوجد اتصال بالإنترنت. سيعود البث تلقائياً عند عودة الاتصال." : $"تعذّر الاتصال بـ{CurrentStation!.Name}. اضغط لإعادة المحاولة.")
+                    }
+                    else if (CurrentStation != null)
                     {
                         @if (CurrentStation.IsLiveStream)
                         {
@@ -387,6 +420,11 @@
     private bool IsLiveStream => CurrentStation?.IsLiveStream ?? true;
     // statusClass follows the audio element's own events, so this tracks real playback, not the tap.
     private bool IsOnAir => isPlaying && CurrentStation is { IsLiveStream: true } && statusClass == "live";
+    // The current live stream gave up after its retries (or the network went away); tapping play retries.
+    private bool IsFailed => !isPlaying && CurrentStation is { IsLiveStream: true } && statusClass == "error";
+    private bool isOffline;
+    private bool resumeWhenOnline;
+    private IJSObjectReference? chromeModule;
 
     // Tuner ruler offset: each 1 MHz = 70px. Scale starts at 86 MHz.
     // Scale track is centered at 50% in CSS, so offset moves frequency directly under needle
@@ -451,6 +489,8 @@
         {
             gesturesModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/gestures.js");
             await gesturesModule.InvokeVoidAsync("init", dotNetRef);
+            chromeModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/homeChrome.js");
+            await chromeModule.InvokeVoidAsync("init", dotNetRef);
         }
         catch (Exception ex)
         {
@@ -733,6 +773,30 @@
     private void OpenPlayer() => playerOpen = true;
     private void ClosePlayer() => playerOpen = false;
 
+    // Network: remember to resume when a stream dropped because the connection went away.
+    [JSInvokable]
+    public Task OnNetworkChanged(bool online) => InvokeAsync(async () =>
+    {
+        isOffline = !online;
+        if (isOffline && (isPlaying || IsFailed) && CurrentStation is { IsLiveStream: true }) resumeWhenOnline = true;
+        if (online && resumeWhenOnline)
+        {
+            resumeWhenOnline = false;
+            if (!isPlaying && CurrentStation is { IsLiveStream: true }) await TogglePlay();
+        }
+        StateHasChanged();
+    });
+
+    // Installed-app shortcuts ("/?station=…") when the app is already open (launch_handler: focus-existing).
+    [JSInvokable]
+    public Task LaunchStation(string stationId) => InvokeAsync(async () =>
+    {
+        if (RadioStations.Find(stationId) is { } st && st != CurrentStation)
+            await ChangeFrequencyAndStation(st.Frequency, updateTunerJs: true);
+        playerOpen = false;
+        StateHasChanged();
+    });
+
     [JSInvokable] public Task GestureOpenPlayer() => InvokeAsync(() => { playerOpen = true; StateHasChanged(); });
     [JSInvokable] public Task GestureClosePlayer() => InvokeAsync(() => { playerOpen = false; StateHasChanged(); });
 
@@ -848,6 +912,16 @@
         toastTimer?.Dispose();
         sleepTimer?.Dispose();
         nowPlayingTimer?.Dispose();
+
+        if (chromeModule is not null)
+        {
+            try
+            {
+                await chromeModule.InvokeVoidAsync("dispose");
+                await chromeModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
 
         if (gesturesModule is not null)
         {

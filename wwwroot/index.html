@@ -12,13 +12,31 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" href="img/favicon.png?v=20261025" />
     <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=20261025" />
+    <link rel="preload" href="fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="_content/Nxt.UI/nxt.css" />
-    <link rel="stylesheet" href="css/app.css?v=20261126" />
+    <link rel="stylesheet" href="css/app.css?v=20261128" />
     <script src="_content/Nxt.UI/nxt.js"></script>
 </head>
 <body>
     <div id="app">
-        <div class="initial-loading">جاري تحميل محطات الراديو...</div>
+        <!-- Shown until Blazor starts: the home layout in skeleton form, with real download progress. -->
+        <div class="boot" role="status" aria-live="polite" aria-label="جاري تحميل راديو سوريا">
+            <div class="boot-progress" aria-hidden="true"><i></i></div>
+            <div class="boot-bar">
+                <img src="img/logo.png?v=20261025" alt="" class="boot-logo" />
+                <div>
+                    <div class="boot-title">راديو سوريا</div>
+                    <div class="boot-sub">جاري التحميل…</div>
+                </div>
+            </div>
+            <div class="boot-list" aria-hidden="true">
+                <div class="boot-card"><span class="boot-tile"></span><span class="boot-lines"><i></i><i></i><i></i></span><span class="boot-dot"></span></div>
+                <div class="boot-card"><span class="boot-tile"></span><span class="boot-lines"><i></i><i></i><i></i></span><span class="boot-dot"></span></div>
+                <div class="boot-card"><span class="boot-tile"></span><span class="boot-lines"><i></i><i></i><i></i></span><span class="boot-dot"></span></div>
+                <div class="boot-card"><span class="boot-tile"></span><span class="boot-lines"><i></i><i></i><i></i></span><span class="boot-dot"></span></div>
+            </div>
+        </div>
     </div>
 
     <div id="blazor-error-ui">
@@ -30,5 +48,9 @@
     <script src="config.js"></script>
     <script src="js/analytics.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
+    <script>
+        // Offline support (the published worker precaches the app; in development it caches nothing).
+        if ("serviceWorker" in navigator) navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" });
+    </script>
 </body>
 </html>
