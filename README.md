@@ -21,7 +21,8 @@ Open the `https://localhost:<port>` address printed by the command. Stop the ser
 - `Shared/RadioStations.cs`: the station list shared by the player and the assistant.
 - `wwwroot/js/radioPlayer.js`: native audio (incl. HLS via hls.js), auto-reconnect, Media Session, tuner, now-playing lookup.
 - `wwwroot/js/gestures.js`: swipe the now-playing bar up to open the player, drag the player down to close it, swipe its artwork to change station.
-- `wwwroot/css/app.css`: visual styling.
+- `wwwroot/css/app.css`: visual styling, including the type scale (`--fs-*`, `--fw-*`).
+- `wwwroot/fonts/ibm-plex-sans-arabic/`: the app typeface, IBM Plex Sans Arabic (self-hosted, SIL Open Font License; see `OFL.txt`).
 - `lib/Nxt.UI`: shared UI library (git submodule).
 
 ## Stream sources
