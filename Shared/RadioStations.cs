@@ -69,12 +69,14 @@ public static class RadioStations
             "FM",
             "95.0 FM",
             95.0,
-            "البث المباشر من دمشق",
+            "الاستماع من موقع إذاعة دمشق",
             "img/radio-damascus-logo.svg",
             "https://damasradio.fm/",
-            "https://radiodamascus.ortas.live/RDimshq/RDimshqAudioLive/playlist.m3u8",
+            // Website-only: the old ORTAS stream (radiodamascus.ortas.live/…/playlist.m3u8) answers 404.
+            // Put a working stream back here (and IsLiveStream: true) once one is found; CI's stream check will show it.
+            "",
             false,
-            true,
+            false,
             "https://damasradio.fm/",
             Tint: "#b08a2e"),
 

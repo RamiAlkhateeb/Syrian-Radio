@@ -68,7 +68,11 @@ function loadHlsLib() {
     if (globalThis.Hls) return Promise.resolve(globalThis.Hls);
     hlsLoader ??= new Promise((resolve, reject) => {
         const el = document.createElement("script");
-        el.src = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
+        // Pinned version with its integrity hash (sha384 of dist/hls.min.js in the npm package), so a changed or
+        // compromised CDN file is refused instead of run. Update both together.
+        el.src = "https://cdn.jsdelivr.net/npm/hls.js@1.6.19/dist/hls.min.js";
+        el.integrity = "sha384-eIepVstlIv9sSqP0mAsB37yZCJzcs0Y9qhxne7qDj9mO6EneOgR3uvZy28Xn6XqH";
+        el.crossOrigin = "anonymous";
         el.onload = () => resolve(globalThis.Hls);
         el.onerror = () => reject(new Error("hls.js failed to load"));
         document.head.appendChild(el);
@@ -142,17 +146,25 @@ export function play(streamUrl, useNinarProxy) {
     startNativePlayback(sourceUrl);
 }
 
+// Set once the worker answers /now-playing with something other than JSON (a deployed worker that predates the
+// route proxies audio on every path). Asking again would only open, and drop, another upstream audio stream.
+let nowPlayingUnsupported = false;
+
 // Current song/programme from the stream proxy worker ("/now-playing?station=…"), or null.
 export async function fetchNowPlaying(stationId) {
     const base = (globalThis.NINAR_FM_PROXY_URL || "").replace(/\/+$/, "");
-    if (!base) return null;
+    if (!base || nowPlayingUnsupported) return null;
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
         const res = await fetch(`${base}/now-playing?station=${encodeURIComponent(stationId)}`, { signal: controller.signal });
         // A worker without this route streams audio on every path: never read a body that is not JSON.
-        if (!res.ok || !(res.headers.get("content-type") || "").includes("application/json")) return null;
+        if (!(res.headers.get("content-type") || "").includes("application/json")) {
+            if (res.ok) nowPlayingUnsupported = true;
+            return null;
+        }
+        if (!res.ok) return null;
         const data = await res.json();
         const title = typeof data?.title === "string" ? data.title.trim() : "";
         if (!title) return null;

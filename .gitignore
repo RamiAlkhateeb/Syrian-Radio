@@ -5,3 +5,20 @@ ninarfm-run.error.log
 dotnet/
 output/
 dotnet-install.sh
+
+# Editor, tool and local state: never commit
+.vs/
+.vscode/
+.idea/
+*.user
+.claude/launch.json
+.claude/settings.local.json
+worker/.wrangler/
+worker/node_modules/
+.dev.vars
+TestResults/
+
+# Store signing material from PWABuilder: keep it out of git
+*.keystore
+*.jks
+signing-key-info.txt

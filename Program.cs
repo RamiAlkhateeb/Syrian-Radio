@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using NinarFmPlayer;
 using Nxt.UI;
+using Nxt.UI.Ai;
+using NinarFmPlayer.Shared;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -15,5 +17,7 @@ builder.Services.AddNxtUi(o =>
     o.LogoUrl = "img/logo.png?v=20261025";
     o.Description = new() { ["ar"] = "دليل بسيط للاستماع إلى محطات الراديو السورية من مكان واحد." };
 });
+// Without a Gemini key the assistant still works, from a hand-picked song list (no network, no cost).
+builder.Services.AddScoped<IAiFallback, DemoAssistant>();
 
 await builder.Build().RunAsync();
