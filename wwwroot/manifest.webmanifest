@@ -1,12 +1,25 @@
 {
+  "id": "/",
   "name": "راديو سوريا",
   "short_name": "راديو سوريا",
+  "description": "استمع إلى المحطات السورية مباشرة: نينار FM وشام FM وإذاعة دمشق وروزنة FM وراديو سوريا، مع اسم الأغنية التي تُبث الآن ومساعد ذكي لاقتراح الأغاني.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
   "background_color": "#f7f7f9",
   "theme_color": "#f7f7f9",
+  "categories": ["music", "entertainment", "news"],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": ["focus-existing", "auto"]
+  },
+  "edge_side_panel": {
+    "preferred_width": 420
+  },
   "icons": [
     {
       "src": "img/icon-192.png?v=20261025",
@@ -25,6 +38,59 @@
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "نينار FM",
+      "short_name": "نينار",
+      "description": "افتح راديو سوريا على نينار FM",
+      "url": "/?station=ninar",
+      "icons": [{ "src": "img/shortcut-ninar.png", "type": "image/png", "sizes": "96x96" }]
+    },
+    {
+      "name": "شام FM",
+      "short_name": "شام",
+      "description": "افتح راديو سوريا على شام FM",
+      "url": "/?station=sham",
+      "icons": [{ "src": "img/shortcut-sham.png", "type": "image/png", "sizes": "96x96" }]
+    },
+    {
+      "name": "إذاعة دمشق",
+      "short_name": "دمشق",
+      "description": "افتح راديو سوريا على إذاعة دمشق",
+      "url": "/?station=damascus",
+      "icons": [{ "src": "img/shortcut-damascus.png", "type": "image/png", "sizes": "96x96" }]
+    },
+    {
+      "name": "روزنة FM",
+      "short_name": "روزنة",
+      "description": "افتح راديو سوريا على روزنة FM",
+      "url": "/?station=rozana",
+      "icons": [{ "src": "img/shortcut-rozana.png", "type": "image/png", "sizes": "96x96" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/screenshots/narrow-home.webp",
+      "type": "image/webp",
+      "sizes": "780x1688",
+      "form_factor": "narrow",
+      "label": "قائمة المحطات مع المحطة التي تُبث الآن"
+    },
+    {
+      "src": "img/screenshots/narrow-player.webp",
+      "type": "image/webp",
+      "sizes": "780x1688",
+      "form_factor": "narrow",
+      "label": "المشغّل مع مؤشر التردد"
+    },
+    {
+      "src": "img/screenshots/wide-home.webp",
+      "type": "image/webp",
+      "sizes": "1920x1200",
+      "form_factor": "wide",
+      "label": "راديو سوريا على شاشة الحاسوب"
     }
   ]
 }

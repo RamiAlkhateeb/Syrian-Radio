@@ -7,7 +7,13 @@
     <RootNamespace>NinarFmPlayer</RootNamespace>
     <!-- The shared Nxt.UI submodule is its own project; don't compile its files into this one. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);lib/**</DefaultItemExcludes>
+    <!-- Offline support: the build lists every asset with its hash for the published service worker. -->
+    <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.9" />
