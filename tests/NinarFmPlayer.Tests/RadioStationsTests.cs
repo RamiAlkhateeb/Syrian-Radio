@@ -49,6 +49,27 @@ public class RadioStationsTests
     }
 
     [Theory]
+    // Each stream comes from the broadcaster's own server, the one its own site or directory listing names.
+    [InlineData("damascus", "stream.damasradio.fm")]
+    [InlineData("syria-tv", "stream1.syria.fm")]
+    public void Damascus_and_Syria_TV_play_their_own_streams(string id, string host)
+    {
+        var station = RadioStations.Find(id)!;
+        Assert.True(station.IsLiveStream);
+        Assert.False(station.UseProxy);
+        Assert.Equal(host, new Uri(station.StreamUrl).Host);
+    }
+
+    [Fact]
+    public void Radio_Damascus_falls_back_to_its_website_when_the_stream_is_full() =>
+        // Its Icecast server refuses listeners past its cap; the app then shows the EmbedUrl page.
+        Assert.Equal("https://damasradio.fm/", RadioStations.Find("damascus")!.EmbedUrl);
+
+    [Fact]
+    public void The_dead_ORTAS_stream_is_not_used() =>
+        Assert.DoesNotContain(RadioStations.All, s => s.StreamUrl.Contains("ortas.live", StringComparison.OrdinalIgnoreCase));
+
+    [Theory]
     [InlineData("ROZANA", "rozana")]
     [InlineData("sham", "sham")]
     public void Find_ignores_case(string query, string expected) => Assert.Equal(expected, RadioStations.Find(query)?.Id);

@@ -69,14 +69,15 @@ public static class RadioStations
             "FM",
             "95.0 FM",
             95.0,
-            "الاستماع من موقع إذاعة دمشق",
+            "البث المباشر من إذاعة دمشق",
             "img/radio-damascus-logo.svg",
             "https://damasradio.fm/",
-            // Website-only: the old ORTAS stream (radiodamascus.ortas.live/…/playlist.m3u8) answers 404.
-            // Put a working stream back here (and IsLiveStream: true) once one is found; CI's stream check will show it.
-            "",
+            // The station's own Icecast server (listed in the radio-browser.info directory); the old ORTAS HLS stream
+            // (radiodamascus.ortas.live/…/playlist.m3u8) answers 404. The server has a listener cap and answers
+            // 403 "connection limit reached" when full, so the station's site stays as the fallback (EmbedUrl).
+            "https://stream.damasradio.fm/radio",
             false,
-            false,
+            true,
             "https://damasradio.fm/",
             Tint: "#b08a2e"),
 
@@ -91,9 +92,10 @@ public static class RadioStations
             "البث المباشر لقناة سوريا",
             "img/syria-tv.png",
             "https://www.syria.tv/%D8%B1%D8%A7%D8%AF%D9%8A%D9%88-%D8%B3%D9%88%D8%B1%D9%8A%D8%A7",
-            "",
+            // The HLS stream syria.tv's own radio page plays (themes/custom/syriatv/assets/dist/js/radio-min.js).
+            "https://stream1.syria.fm/syriatvlive/syriatv_audio/playlist.m3u8",
             false,
-            false,
+            true,
             Tint: "#3b3486"),
 
         new RadioStation(
