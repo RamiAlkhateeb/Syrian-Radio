@@ -174,7 +174,9 @@
             <div class="ios-playback-hint @(IsFailed ? "is-error" : "")">
                 @if (IsFailed)
                 {
-                    @(isOffline ? "لا يوجد اتصال بالإنترنت. سيعود البث تلقائياً عند عودة الاتصال." : $"تعذّر الاتصال بـ{CurrentStation!.Name}. اضغط لإعادة المحاولة.")
+                    @(resumeWhenOnline ? "لا يوجد اتصال بالإنترنت. سيعود البث تلقائياً عند عودة الاتصال."
+                      : isOffline ? "لا يوجد اتصال بالإنترنت. اضغط لإعادة المحاولة عند عودة الاتصال."
+                      : $"تعذّر الاتصال بـ{CurrentStation!.Name}. اضغط لإعادة المحاولة.")
                 }
                 else if (CurrentStation != null)
                 {
@@ -327,6 +329,7 @@
     // The current live stream gave up after its retries (or the network went away); tapping play retries.
     private bool IsFailed => !isPlaying && CurrentStation is { IsLiveStream: true } && statusClass == "error";
     private bool isOffline;
+    // The stream was lost because the network went away: play again when it returns. Any pause or station change clears it.
     private bool resumeWhenOnline;
     private IJSObjectReference? chromeModule;
 
@@ -418,6 +421,7 @@
             await playerModule.InvokeVoidAsync("pause");
             await playerModule.InvokeVoidAsync("stopStatic");
             isPlaying = false;
+            resumeWhenOnline = false;
             SetStatus("paused", "متوقف مؤقتاً");
         }
         else
@@ -457,9 +461,10 @@
     }
 
     [JSInvokable] public Task MediaPlay() => InvokeAsync(async () => { if (!isPlaying) await TogglePlay(); StateHasChanged(); });
-    [JSInvokable] public Task MediaPause() => InvokeAsync(async () => { if (isPlaying) await TogglePlay(); StateHasChanged(); });
-    [JSInvokable] public Task MediaNext() => InvokeAsync(NextStation);
-    [JSInvokable] public Task MediaPrevious() => InvokeAsync(PrevStation);
+    [JSInvokable] public Task MediaPause() => InvokeAsync(async () => { resumeWhenOnline = false; if (isPlaying) await TogglePlay(); StateHasChanged(); });
+    // Lock screen and headphones: only stations that play here, so a website-only one doesn't end the listening.
+    [JSInvokable] public Task MediaNext() => InvokeAsync(() => StepStation(1, liveOnly: true));
+    [JSInvokable] public Task MediaPrevious() => InvokeAsync(() => StepStation(-1, liveOnly: true));
 
     [JSInvokable]
     public void OnEmbedTimeout()
@@ -482,10 +487,12 @@
                 break;
             case "paused":
                 isPlaying = false;
+                resumeWhenOnline = false;
                 SetStatus("paused", "متوقف");
                 break;
             case "error":
                 isPlaying = false;
+                if (isOffline) resumeWhenOnline = true;
                 SetStatus("error", "انقطع البث");
                 if (CurrentStation is { EmbedUrl: not null } failed && nativeFailed.Add(failed.Id))
                 {
@@ -504,17 +511,19 @@
         statusText = text;
     }
 
-    private void PrevStation()
-    {
-        var prev = (currentIndex.HasValue ? currentIndex.Value : 0) - 1;
-        if (prev < 0) prev = Stations.Count - 1;
-        _ = ChangeFrequencyAndStation(Stations[prev].Frequency, updateTunerJs: true);
-    }
+    private void PrevStation() => StepStation(-1);
 
-    private void NextStation()
+    private void NextStation() => StepStation(1);
+
+    private void StepStation(int step, bool liveOnly = false)
     {
-        var next = ((currentIndex.HasValue ? currentIndex.Value : -1) + 1) % Stations.Count;
-        _ = ChangeFrequencyAndStation(Stations[next].Frequency, updateTunerJs: true);
+        var index = currentIndex ?? (step > 0 ? -1 : 0);
+        for (var tried = 0; tried < Stations.Count; tried++)
+        {
+            index = (index + step + Stations.Count) % Stations.Count;
+            if (!liveOnly || Stations[index].IsLiveStream) break;
+        }
+        _ = ChangeFrequencyAndStation(Stations[index].Frequency, updateTunerJs: true);
     }
 
     private void OnSliderInput(ChangeEventArgs e)
@@ -598,6 +607,7 @@
         if (playerModule is null) return;
 
         embedFailed = false;
+        resumeWhenOnline = false;
         if (CurrentStation is { } now)
         {
             _ = Store.SetAsync(StationKey, now.Id);
@@ -664,6 +674,7 @@
         sleepTimer = new System.Threading.Timer(_ => InvokeAsync(async () =>
         {
             sleepMinutes = 0;
+            resumeWhenOnline = false;
             if (isPlaying) await TogglePlay();
             StateHasChanged();
         }), null, TimeSpan.FromMinutes(sleepMinutes), System.Threading.Timeout.InfiniteTimeSpan);
@@ -677,7 +688,7 @@
         _ = ChangeFrequencyAndStation(Stations[index].Frequency, updateTunerJs: true);
     }
 
-    // Network: remember to resume when a stream dropped because the connection went away.
+    // Network: resume when a stream dropped because the connection went away (or play was tapped without one).
     [JSInvokable]
     public Task OnNetworkChanged(bool online) => InvokeAsync(async () =>
     {

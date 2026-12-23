@@ -76,6 +76,26 @@ public class DemoAssistantTests
     }
 
     [Fact]
+    public async Task Keeps_offering_full_lists_however_long_the_listener_asks()
+    {
+        var offered = new List<string>();
+        string[] previous = [];
+        for (var round = 1; round <= 15; round++)
+        {
+            // The page lists each song once, latest last (Assistant.razor, BuildPrompt).
+            var latestLast = Enumerable.Reverse(offered).Distinct().Reverse().ToArray();
+            var answer = await AskAsync(Prompt("اقترح غيرها", latestLast));
+            var labels = answer.GetProperty("options").EnumerateArray()
+                .Select(o => $"{o.GetProperty("title").GetString()} – {o.GetProperty("artist").GetString()}").ToArray();
+
+            Assert.Equal(DemoAssistant.OptionsPerReply, labels.Distinct().Count());
+            Assert.Empty(labels.Intersect(previous));
+            offered.AddRange(labels);
+            previous = labels;
+        }
+    }
+
+    [Fact]
     public void Catalogue_has_no_duplicates() =>
         Assert.Equal(DemoAssistant.Catalogue.Count, DemoAssistant.Catalogue.Select(DemoAssistant.Label).Distinct().Count());
 }

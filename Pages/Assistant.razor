@@ -116,7 +116,8 @@
         var limitNote = questionsAsked >= MaxQuestions
             ? "You have used all your questions: do NOT ask again, give options now."
             : "";
-        var alreadyOffered = offered.Count == 0 ? "(none)" : string.Join("; ", offered.Select(o => o.Label).Distinct());
+        // Latest last (a repeated song counts from its last time): DemoAssistant reuses the oldest ones when it runs out.
+        var alreadyOffered = offered.Count == 0 ? "(none)" : string.Join("; ", offered.Select(o => o.Label).Reverse().Distinct().Reverse());
         var history = string.Join("\n", transcript.TakeLast(MaxTranscriptTurns));
 
         return $"""
