@@ -23,6 +23,12 @@ if (stations.length === 0 || stations.some((s) => !s.id)) {
     process.exit(2);
 }
 
+// fetch() only says "fetch failed"; the reason (DNS, TLS, refused, bad HTTP) is in the cause.
+const describe = (err) => {
+    const cause = err.cause;
+    return cause ? `${err.message} (${[cause.code, cause.message].filter(Boolean).join(": ")})` : err.message;
+};
+
 // Reads the first bytes only, then hangs up: enough to know the server sends audio.
 async function probe(url) {
     const controller = new AbortController();
@@ -41,7 +47,7 @@ async function probe(url) {
         const ok = res.ok && bytes > 0 && (/^audio\//i.test(type) || /octet-stream/i.test(type) || playlist);
         return { ok, detail: `${res.status} ${type || "(no content-type)"}, ${bytes} bytes` };
     } catch (err) {
-        return { ok: false, detail: err.name === "AbortError" ? "timed out after 15 s" : err.message };
+        return { ok: false, detail: err.name === "AbortError" ? "timed out after 15 s" : describe(err) };
     } finally {
         clearTimeout(timer);
     }
@@ -82,7 +88,7 @@ if (proxy) {
             report(false, "worker /now-playing", `${res.status} ${type}: not JSON, so the deployed worker is out of date`);
         }
     } catch (err) {
-        report(false, "worker /now-playing", err.message);
+        report(false, "worker /now-playing", describe(err));
     }
 }
 
