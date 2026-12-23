@@ -2,7 +2,10 @@
 // stream proxy worker serves /now-playing as JSON. Run by .github/workflows/stream-check.yml; locally:
 //   node scripts/check-streams.mjs
 // Exits non-zero when something is down, so the scheduled run turns red and GitHub emails the repo owner.
+import { X509Certificate } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import https from "node:https";
+import tls from "node:tls";
 
 const root = new URL("../", import.meta.url);
 const source = await readFile(new URL("Shared/RadioStations.cs", root), "utf8");
@@ -23,13 +26,25 @@ if (stations.length === 0 || stations.some((s) => !s.id)) {
     process.exit(2);
 }
 
+// fetch() only says "fetch failed"; the reason (DNS, TLS, refused, bad HTTP) is in the cause.
+const describe = (err) => {
+    const cause = err.cause;
+    return cause ? `${err.message} (${[cause.code, cause.message].filter(Boolean).join(": ")})` : err.message;
+};
+
+const judge = (url, status, type, bytes) => {
+    const playlist = /mpegurl/i.test(type) || /\.m3u8(\?|$)/i.test(url);
+    const ok = status >= 200 && status < 300 && bytes > 0 && (/^audio\//i.test(type) || /octet-stream/i.test(type) || playlist);
+    return { ok, detail: `${status} ${type || "(no content-type)"}, ${bytes} bytes` };
+};
+
+const headers = { "User-Agent": "syrian-radio-stream-check" };
+
 // Reads the first bytes only, then hangs up: enough to know the server sends audio.
 async function probe(url) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+    const signal = AbortSignal.timeout(15000);
     try {
-        const res = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "syrian-radio-stream-check" } });
-        const type = res.headers.get("content-type") || "";
+        const res = await fetch(url, { signal, headers });
         let bytes = 0;
         if (res.body) {
             const reader = res.body.getReader();
@@ -37,14 +52,56 @@ async function probe(url) {
             bytes = value?.length ?? 0;
             await reader.cancel().catch(() => {});
         }
-        const playlist = /mpegurl/i.test(type) || /\.m3u8(\?|$)/i.test(url);
-        const ok = res.ok && bytes > 0 && (/^audio\//i.test(type) || /octet-stream/i.test(type) || playlist);
-        return { ok, detail: `${res.status} ${type || "(no content-type)"}, ${bytes} bytes` };
+        return judge(url, res.status, res.headers.get("content-type") || "", bytes);
     } catch (err) {
-        return { ok: false, detail: err.name === "AbortError" ? "timed out after 15 s" : err.message };
-    } finally {
-        clearTimeout(timer);
+        try {
+            if (err.cause?.code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE") return await probeIncompleteChain(url, signal);
+        } catch (retryErr) {
+            err = retryErr;
+        }
+        return { ok: false, detail: signal.aborted ? "timed out after 15 s" : describe(err) };
     }
+}
+
+// Some servers (Sham FM's) send their certificate without the intermediate that links it to a trusted root. Browsers
+// download the missing one from the address inside the certificate, so the station plays; Node doesn't. Do the same here.
+async function probeIncompleteChain(url, signal) {
+    const ca = [...(tls.getCACertificates?.("default") ?? tls.rootCertificates), ...(await missingIntermediates(url, signal))];
+    return new Promise((resolve, reject) => {
+        const req = https.get(url, { ca, signal, headers }, (res) => {
+            res.once("data", (chunk) => {
+                resolve(judge(url, res.statusCode, res.headers["content-type"] || "", chunk.length));
+                req.destroy();
+            });
+            res.once("end", () => resolve(judge(url, res.statusCode, res.headers["content-type"] || "", 0)));
+        });
+        req.on("error", reject);
+    });
+}
+
+async function missingIntermediates(url, signal) {
+    const { hostname, port } = new URL(url);
+    // Unverified, but only to read which certificate the server has; the request above verifies the full chain.
+    let cert = await new Promise((resolve, reject) => {
+        const socket = tls.connect({ host: hostname, port: port || 443, servername: hostname, rejectUnauthorized: false, signal }, () => {
+            resolve(socket.getPeerX509Certificate());
+            socket.destroy();
+        });
+        socket.on("error", reject);
+    });
+
+    const found = [];
+    for (let hops = 0; hops < 3; hops++) {
+        const issuerUrl = cert.infoAccess?.match(/^CA Issuers - URI:(\S+)$/m)?.[1];
+        if (!issuerUrl) break;
+        const res = await fetch(issuerUrl, { signal, headers });
+        if (!res.ok) throw new Error(`the missing certificate at ${issuerUrl} answered ${res.status}`);
+        cert = new X509Certificate(Buffer.from(await res.arrayBuffer()));
+        // Never add a root: it would then be trusted. The chain has to end at one this machine already trusts.
+        if (cert.checkIssued(cert)) break;
+        found.push(cert.toString());
+    }
+    return found;
 }
 
 let failures = 0;
@@ -82,7 +139,7 @@ if (proxy) {
             report(false, "worker /now-playing", `${res.status} ${type}: not JSON, so the deployed worker is out of date`);
         }
     } catch (err) {
-        report(false, "worker /now-playing", err.message);
+        report(false, "worker /now-playing", describe(err));
     }
 }
 
