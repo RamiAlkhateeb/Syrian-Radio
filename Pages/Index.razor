@@ -69,50 +69,8 @@
             }
         </nav>
 
-        <!-- FM Frequency Tuner Scale -->
-        <section class="ios-tuner-section @(ShowEmbed ? "is-hidden" : "") @(IsOnAir ? "on-air" : "")">
-            <div id="tuner-viewport" class="ios-tuner-viewport">
-                <div class="ios-tuner-needle" aria-hidden="true"></div>
-                @if (IsOnAir)
-                {
-                    <div class="ios-tuner-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-                }
-
-                <div id="tuner-track" class="ios-tuner-track" style="transform: translateX(@(TunerOffsetStyle)px);" dir="ltr">
-                    @for (int mhz = 86; mhz <= 106; mhz++)
-                    {
-                        var freqVal = mhz;
-                        var isStationNear = Stations.Any(s => Math.Abs(s.Frequency - freqVal) < 0.25 || (int)Math.Round(s.Frequency) == freqVal);
-                        <div class="ios-tuner-unit @(isStationNear ? "station-mark" : "")" @onclick="() => TuneToMhz(freqVal)">
-                            <div class="ios-tuner-mark major"></div>
-                            <span class="ios-tuner-num">@freqVal</span>
-                            <div class="ios-tuner-subticks">
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark med"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                                <div class="ios-tuner-mark minor"></div>
-                            </div>
-                        </div>
-                    }
-                </div>
-            </div>
-
-            <!-- Invisible range input for accessibility -->
-            <input type="range"
-                   class="ios-tuner-slider"
-                   dir="ltr"
-                   min="86.0"
-                   max="106.0"
-                   step="0.1"
-                   value="@currentFrequency.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
-                   aria-label="ضبط التردد"
-                   @oninput="OnSliderInput" />
-        </section>
+        <TunerScale Stations="Stations" Frequency="currentFrequency" Hidden="ShowEmbed" OnAir="IsOnAir"
+                    OnTuneToMhz="TuneToMhz" OnSliderInput="OnSliderInput" />
 
         @if (ShowEmbed)
         {
@@ -216,83 +174,20 @@
     <audio id="@audioElementId" preload="none"></audio>
 </main>
 
-<!-- Bottom Sheet: Stations Drawer -->
 @if (showStationsSheet)
 {
-    <div class="ios-sheet-backdrop" @onclick="ToggleStationsSheet" role="presentation">
-        <section class="ios-stations-sheet" role="dialog" aria-modal="true" aria-labelledby="stations-sheet-title" @onclick:stopPropagation>
-            <header class="ios-sheet-header">
-                <div class="ios-sheet-grabber"></div>
-                <div class="ios-sheet-title-row">
-                    <h2 id="stations-sheet-title">محطات الراديو</h2>
-                    <button type="button" class="ios-sheet-close" @onclick="ToggleStationsSheet" aria-label="إغلاق"><NxtIcon Name="x" /></button>
-                </div>
-            </header>
-
-            <div class="ios-stations-list">
-                @foreach (var i in SheetOrder)
-                {
-                    var idx = i;
-                    var st = Stations[idx];
-                    var isCurrent = idx == currentIndex;
-                    var isFav = favorites.Contains(st.Id);
-
-                    <div class="ios-station-item @(isCurrent ? "active" : "")">
-                        <button type="button" class="ios-station-item-main" @onclick="() => SelectStationFromSheet(idx)" aria-current="@(isCurrent ? "true" : null)">
-                            <img src="@st.Logo" alt="" class="ios-station-item-logo" />
-                            <span class="ios-station-item-info">
-                                <span class="ios-station-item-title-row">
-                                    <strong class="ios-station-item-name">@st.Name</strong>
-                                    <span class="ios-station-item-badge">@st.Dial</span>
-                                </span>
-                                <span class="ios-station-item-desc">@(isCurrent && nowPlaying is not null ? nowPlaying.Title : st.Description)</span>
-                            </span>
-                            @if (st.IsLiveStream)
-                            {
-                                <span class="ios-item-btn live"><NxtIcon Name="play" CssClass="is-filled" /><span class="ios-item-btn-text">استمع</span></span>
-                            }
-                            else
-                            {
-                                <span class="ios-item-btn external"><span class="ios-item-btn-text">الموقع</span><NxtIcon Name="external-link" /></span>
-                            }
-                        </button>
-                        <button type="button" class="ios-fav-btn @(isFav ? "on" : "")" @onclick="() => ToggleFavorite(st.Id)"
-                                aria-label="@(isFav ? $"إزالة {st.Name} من المفضلة" : $"إضافة {st.Name} إلى المفضلة")" aria-pressed="@(isFav ? "true" : "false")">
-                            <NxtIcon Name="star" CssClass="@(isFav ? "is-filled" : "")" />
-                        </button>
-                    </div>
-                }
-            </div>
-        </section>
-    </div>
+    <StationsSheet Stations="Stations" Order="SheetOrder" CurrentIndex="currentIndex" Favorites="favorites" NowPlayingTitle="@nowPlaying?.Title"
+                   OnClose="ToggleStationsSheet" OnSelect="SelectStationFromSheet" OnToggleFavorite="ToggleFavorite" />
 }
 
-<!-- Share Toast Feedback -->
 @if (!string.IsNullOrEmpty(shareToastMessage))
 {
-    <div class="ios-toast" role="alert">
-        <span>@shareToastMessage</span>
-        <a class="ios-toast-wa-btn" href="@whatsappShareUrl" target="_blank" rel="noopener noreferrer">
-            <NxtIcon Name="message-circle" /> مشاركة في واتساب
-        </a>
-    </div>
+    <ShareToast Message="@shareToastMessage" WhatsappUrl="@whatsappShareUrl" />
 }
 
-<!-- iOS Add-to-Home First Visit Modal -->
 @if (showIosOnboarding)
 {
-    <div class="ios-onboarding-backdrop" role="presentation">
-        <section class="ios-onboarding" role="dialog" aria-modal="true" aria-labelledby="ios-onboarding-title">
-            <span class="ios-onboarding-icon" aria-hidden="true"><NxtIcon Name="share" /></span>
-            <h2 id="ios-onboarding-title">أضف راديو سوريا إلى الشاشة الرئيسية</h2>
-            <p>للوصول السريع إلى التطبيق من هاتفك:</p>
-            <ol>
-                <li>اضغط زر المشاركة في Safari.</li>
-                <li>اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</li>
-            </ol>
-            <button class="ios-onboarding-dismiss" @onclick="DismissIosOnboarding">فهمت</button>
-        </section>
-    </div>
+    <IosOnboarding OnDismiss="DismissIosOnboarding" />
 }
 
 @code {
@@ -330,13 +225,6 @@
     private bool resumeWhenOnline;
     private IJSObjectReference? chromeModule;
 
-    // Tuner ruler offset: each 1 MHz = 70px. Scale starts at 86 MHz.
-    // Scale track is centered at 50% in CSS, so offset moves frequency directly under needle
-    private const double PxPerMhz = 70.0;
-    private const double BaseMhz = 86.0;
-    private double TunerOffsetPx => -((currentFrequency - BaseMhz) * PxPerMhz);
-    private string TunerOffsetStyle => TunerOffsetPx.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
-
     // Audio Player State
     private readonly string audioElementId = "syrian-radio-audio-" + Guid.NewGuid().ToString("N");
     private IJSObjectReference? playerModule;
@@ -371,7 +259,7 @@
             playerModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/radioPlayer.js");
             dotNetRef = DotNetObjectReference.Create(this);
             await playerModule.InvokeVoidAsync("init", audioElementId, dotNetRef);
-            await playerModule.InvokeVoidAsync("initTuner", "tuner-viewport", "tuner-track", dotNetRef, BaseMhz, 106.0, PxPerMhz);
+            await playerModule.InvokeVoidAsync("initTuner", "tuner-viewport", "tuner-track", dotNetRef, TunerScale.BaseMhz, TunerScale.MaxMhz, TunerScale.PxPerMhz);
             await playerModule.InvokeVoidAsync("setVolume", volume / 100.0);
             await playerModule.InvokeVoidAsync("updateTunerPosition", currentFrequency);
             favorites = (await Store.GetAsync(FavoritesKey) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();

@@ -18,6 +18,7 @@ Open the `https://localhost:<port>` address printed by the command. Stop the ser
 ## Project structure
 
 - `Pages/Index.razor`: the radio home: one receiver card (frequency, now playing, toolbar, FM tuner, controls, volume, sleep timer, embedded station pages) and the «محطات الراديو» sheet with favourites.
+- `Shared/TunerScale.razor`, `Shared/StationsSheet.razor`, `Shared/ShareToast.razor`, `Shared/IosOnboarding.razor`: the home page's FM tuner ruler, station sheet, share toast and iOS add-to-home hint (markup only; the state stays in `Index.razor`).
 - `Pages/Assistant.razor`: AI song assistant (up to two short questions, then a list of songs to tap, then a YouTube link for the chosen one).
 - `Shared/RadioStations.cs`: the station list shared by the player and the assistant.
 - `Shared/DemoAssistant.cs`: the assistant's keyless demo mode (registered in `Program.cs` as Nxt.UI's `IAiFallback`).
@@ -26,6 +27,7 @@ Open the `https://localhost:<port>` address printed by the command. Stop the ser
 - `wwwroot/service-worker.published.js`: offline support. It precaches the app shell from the build's asset list and never touches the audio streams. `wwwroot/manifest.webmanifest` holds the install metadata (shortcuts, screenshots, categories).
 - `wwwroot/css/app.css`: visual styling, including the type scale (`--fs-*`, `--fw-*`).
 - `wwwroot/fonts/ibm-plex-sans-arabic/`: the app typeface, IBM Plex Sans Arabic (self-hosted, SIL Open Font License; see `OFL.txt`).
+- `wwwroot/thmanyah-font-license-en.pdf`, `wwwroot/ترخيص خط ثمانية.pdf`, `wwwroot/دليل جماليات خط ثمانية.pdf`: the Thmanyah font's licence (English, Arabic) and style guide, kept from when the app used that font.
 - `lib/Nxt.UI`: shared UI library (git submodule).
 - `tests/NinarFmPlayer.Tests`: unit tests (station list, demo assistant). `worker/test`: tests for the stream proxy worker.
 - `scripts/check-streams.mjs`: asks every live stream and the deployed worker for a few bytes; run daily by CI.
@@ -35,9 +37,9 @@ Open the `https://localhost:<port>` address printed by the command. Stop the ser
 - Ninar FM's origin is HTTP-only, so HTTPS deployments play it through the Cloudflare Worker in `worker/`.
 - The same Worker answers `/now-playing?station=ninar|sham|rozana` with the current song (ICY stream metadata for Ninar and Sham, radio.co's status API for Rozana). The app hides the line when there is no title. Any other path returns 404, so only `/` opens the audio stream.
 - Rozana FM (radio.co) and Sham FM (Shoutcast over HTTPS) play directly.
-- Radio Damascus: its old ORTAS HLS stream now answers 404, so it opens its own website inside the app until a working stream is found. HLS streams still work: browsers without native HLS load a pinned hls.js from jsDelivr, checked against its integrity hash.
+- Radio Damascus plays its own Icecast stream (`stream.damasradio.fm/radio`, as listed on radio-browser.info); the old ORTAS HLS stream answers 404. The server caps its listeners and answers 403 when full, and then the app falls back to the station's website.
+- Radio Syria (syria.tv) plays the HLS stream its own radio page uses (`stream1.syria.fm/…/playlist.m3u8`). Browsers without native HLS load a pinned hls.js from jsDelivr, checked against its integrity hash.
 - If a native stream keeps failing, stations with an `EmbedUrl` show their own website inside the app instead.
-- Radio Syria (syria.tv) has no usable stream or embeddable page, so it opens the official site.
 
 ## Tests and CI
 
@@ -50,3 +52,7 @@ node scripts/check-streams.mjs          # live check of every stream (needs netw
 - `.github/workflows/ci.yml` builds the app and runs both test suites on every pull request.
 - `.github/workflows/deploy.yml` runs the same checks on `main`, then deploys the app to Cloudflare Pages and the Worker with `wrangler deploy`. The `CLOUDFLARE_API_TOKEN` secret needs both "Cloudflare Pages: Edit" and "Workers Scripts: Edit".
 - `.github/workflows/stream-check.yml` runs the stream check every day; a red run means a station stopped answering or the Worker is out of date.
+
+## License
+
+MIT, see `LICENSE`. Fonts and station logos keep their own licences and owners.
