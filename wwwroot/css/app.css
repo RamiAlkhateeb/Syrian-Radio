@@ -1535,9 +1535,26 @@ html, body {
     cursor: pointer;
 }
 
-/* Installed desktop app with the title bar hidden (display_override: window-controls-overlay). */
+/* Installed desktop app with the title bar hidden (display_override: window-controls-overlay): a strip in its place
+   to drag the window by, and every page starts below it, clear of the window buttons. */
 @media (display-mode: window-controls-overlay) {
-    .ios-radio-screen { padding-top: calc(env(titlebar-area-height, 0px) + 16px); }
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0 0 auto 0;
+        height: env(titlebar-area-height, 0px);
+        z-index: 1300;
+        background: var(--bg);
+        -webkit-app-region: drag;
+        app-region: drag;
+    }
+
+    body { padding-top: env(titlebar-area-height, 0px); }
+    .boot-progress { top: env(titlebar-area-height, 0px); }
+    .boot,
+    .ios-radio-screen,
+    .install-page,
+    .nxt-page { min-height: calc(100dvh - env(titlebar-area-height, 0px)); }
 }
 
 /* Offline and error states */

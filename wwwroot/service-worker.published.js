@@ -1,6 +1,7 @@
 // Offline support for the published app: precache the app shell (the build's asset list, with integrity
 // hashes), serve it cache-first, and fall back to the network for everything else (streams, APIs, images
-// that aren't part of the build). A new deploy installs a new cache and takes over at once.
+// that aren't part of the build). A new deploy installs a new cache and takes over at once; the cache before it is
+// kept for one more deploy, because a page that is still starting may need its files (the server no longer has them).
 self.importScripts("./service-worker-assets.js");
 self.addEventListener("install", (event) => event.waitUntil(onInstall()));
 self.addEventListener("activate", (event) => event.waitUntil(onActivate()));
@@ -38,10 +39,9 @@ async function onInstall() {
 }
 
 async function onActivate() {
-    const cacheKeys = await caches.keys();
-    await Promise.all(cacheKeys
-        .filter((key) => key.startsWith(cacheNamePrefix) && key !== cacheName)
-        .map((key) => caches.delete(key)));
+    // keys() lists caches in the order they were created: the last of the others is the version this one replaces.
+    const olderKeys = (await caches.keys()).filter((key) => key.startsWith(cacheNamePrefix) && key !== cacheName);
+    await Promise.all(olderKeys.slice(0, -1).map((key) => caches.delete(key)));
     await self.clients.claim();
 }
 
@@ -52,7 +52,7 @@ async function onFetch(request) {
     // ignoreSearch: links carry cache-busting queries (css/app.css?v=…) that the precache doesn't have.
     const cached = shouldServeIndexHtml
         ? await cache.match("index.html")
-        : await cache.match(request, { ignoreSearch: true });
+        : await cache.match(request, { ignoreSearch: true }) ?? await caches.match(request, { ignoreSearch: true });
     if (!cached) return fetch(request);
     // Cloudflare Pages answers /index.html with a redirect to /, so the cached copy is a "redirected"
     // response. Browsers reject those for page navigations (the page fails to load): hand back a clean copy.

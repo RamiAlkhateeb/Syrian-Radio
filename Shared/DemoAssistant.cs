@@ -49,10 +49,11 @@ public sealed class DemoAssistant : IAiFallback
     {
         var (listenerText, offered, offeredBefore) = ReadPrompt(prompt);
         var picks = Pick(listenerText, offered);
-        if (picks.Count == 0)
+        if (picks.Count < OptionsPerReply)
         {
-            // Everything has been offered: start the list again rather than come back empty.
-            picks = Pick(listenerText, []);
+            // Nearly everything has been offered (the page rejects a short list): fill up with songs offered longest ago.
+            var skip = offered.TakeLast(Catalogue.Count / 2).Concat(picks.Select(Label)).ToList();
+            picks = picks.Concat(Pick(listenerText, skip)).Take(OptionsPerReply).ToList();
         }
 
         var reply = offeredBefore
@@ -88,8 +89,8 @@ public sealed class DemoAssistant : IAiFallback
     public static string Label(Song song) => $"{song.Title} – {song.Artist}";
 
     // Reads what the assistant page's prompt (Pages/Assistant.razor, BuildPrompt) carries: the listener's lines
-    // and the songs already offered. Kept tolerant: a changed prompt only makes the picks less targeted.
-    private static (string ListenerText, HashSet<string> Offered, bool OfferedBefore) ReadPrompt(string prompt)
+    // and the songs already offered, latest last. Kept tolerant: a changed prompt only makes the picks less targeted.
+    private static (string ListenerText, List<string> Offered, bool OfferedBefore) ReadPrompt(string prompt)
     {
         var lines = prompt.Split('\n').Select(l => l.Trim()).ToList();
         var listener = string.Join(" ", lines.Where(l => l.StartsWith("Listener:", StringComparison.Ordinal))
@@ -99,7 +100,7 @@ public sealed class DemoAssistant : IAiFallback
         var offeredLine = lines.FirstOrDefault(l => l.StartsWith(offeredPrefix, StringComparison.Ordinal))?[offeredPrefix.Length..].Trim() ?? "";
         var offered = offeredLine == "(none)" || offeredLine.Length == 0
             ? []
-            : offeredLine.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+            : offeredLine.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
         return (listener, offered, offered.Count > 0);
     }

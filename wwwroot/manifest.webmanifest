@@ -76,14 +76,14 @@
       "type": "image/webp",
       "sizes": "780x1688",
       "form_factor": "narrow",
-      "label": "قائمة المحطات مع المحطة التي تُبث الآن"
+      "label": "المحطة التي تستمع إليها مع مؤشر التردد"
     },
     {
-      "src": "img/screenshots/narrow-player.webp",
+      "src": "img/screenshots/narrow-dark.webp",
       "type": "image/webp",
       "sizes": "780x1688",
       "form_factor": "narrow",
-      "label": "المشغّل مع مؤشر التردد"
+      "label": "المظهر الداكن مع اسم الأغنية التي تُبث الآن"
     },
     {
       "src": "img/screenshots/wide-home.webp",

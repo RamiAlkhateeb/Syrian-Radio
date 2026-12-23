@@ -14,15 +14,9 @@ export function init(dotNet) {
     });
     if (!navigator.onLine) report();
 
-    // With launch_handler "focus-existing", a shortcut opened while the app runs arrives here instead of reloading.
-    if ("launchQueue" in window) {
-        window.launchQueue.setConsumer((params) => {
-            try {
-                const station = new URL(params.targetURL).searchParams.get("station");
-                if (station) dotNet.invokeMethodAsync("LaunchStation", station).catch(() => {});
-            } catch { /* not a URL we handle */ }
-        });
-    }
+    // A shortcut opened while Home is on screen: tune in place (js/launch.js handles the other pages).
+    window.stationLaunch.onHome = (station) => dotNet.invokeMethodAsync("LaunchStation", station).catch(() => {});
+    cleanups.push(() => { window.stationLaunch.onHome = null; });
 }
 
 export function dispose() {

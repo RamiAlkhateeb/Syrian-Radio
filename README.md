@@ -23,7 +23,8 @@ Open the `https://localhost:<port>` address printed by the command. Stop the ser
 - `Shared/RadioStations.cs`: the station list shared by the player and the assistant.
 - `Shared/DemoAssistant.cs`: the assistant's keyless demo mode (registered in `Program.cs` as Nxt.UI's `IAiFallback`).
 - `wwwroot/js/radioPlayer.js`: native audio (incl. HLS via hls.js), auto-reconnect, Media Session, tuner, now-playing lookup.
-- `wwwroot/js/homeChrome.js`: online/offline status and shortcut launches from the installed app.
+- `wwwroot/js/homeChrome.js`: online/offline status on the home page.
+- `wwwroot/js/launch.js`: station shortcuts opened while the installed app is already running.
 - `wwwroot/service-worker.published.js`: offline support. It precaches the app shell from the build's asset list and never touches the audio streams. `wwwroot/manifest.webmanifest` holds the install metadata (shortcuts, screenshots, categories).
 - `wwwroot/css/app.css`: visual styling, including the type scale (`--fs-*`, `--fw-*`).
 - `wwwroot/fonts/ibm-plex-sans-arabic/`: the app typeface, IBM Plex Sans Arabic (self-hosted, SIL Open Font License; see `OFL.txt`).
