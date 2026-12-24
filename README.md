@@ -28,7 +28,7 @@ Open the `https://localhost:<port>` address printed by the command. Stop the ser
 - `wwwroot/service-worker.published.js`: offline support. It precaches the app shell from the build's asset list and never touches the audio streams. `wwwroot/manifest.webmanifest` holds the install metadata (shortcuts, screenshots, categories).
 - `wwwroot/css/app.css`: visual styling, including the type scale (`--fs-*`, `--fw-*`).
 - `wwwroot/fonts/ibm-plex-sans-arabic/`: the app typeface, IBM Plex Sans Arabic (self-hosted, SIL Open Font License; see `OFL.txt`).
-- `wwwroot/thmanyah-font-license-en.pdf`, `wwwroot/ترخيص خط ثمانية.pdf`, `wwwroot/دليل جماليات خط ثمانية.pdf`: the Thmanyah font's licence (English, Arabic) and style guide, kept from when the app used that font.
+- `wwwroot/thmanyah-font-license-en.pdf`, `wwwroot/ترخيص خط ثمانية.pdf`: the Thmanyah font's licence (English, Arabic), kept from when the app used that font.
 - `lib/Nxt.UI`: shared UI library (git submodule).
 - `tests/NinarFmPlayer.Tests`: unit tests (station list, demo assistant). `worker/test`: tests for the stream proxy worker.
 - `scripts/check-streams.mjs`: asks every live stream and the deployed worker for a few bytes; run daily by CI.

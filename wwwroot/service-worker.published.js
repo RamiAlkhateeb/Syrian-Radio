@@ -21,6 +21,7 @@ const offlineAssetsExclude = [
     /^version\.json$/,                   // the update banner must always see the live version
     /^img\/(install-|step )/,            // install-guide photos: large and only useful online
     /^img\/screenshots\//,               // store-listing screenshots
+    /^img\/link-preview\.jpg$/,          // read by WhatsApp and other apps, never by the page
     /^\.well-known\//                    // Android app verification, read by Google's servers
 ];
 
