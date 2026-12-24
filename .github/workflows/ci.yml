@@ -28,6 +28,10 @@ jobs:
       - name: Unit tests (stations, demo assistant)
         run: dotnet test tests/NinarFmPlayer.Tests -c Release
 
+      - name: Install the WebAssembly build tools
+        # Lets publish rebuild the .NET runtime with only what the app uses: a smaller first download.
+        run: dotnet workload install wasm-tools
+
       - name: Publish Blazor WebAssembly app
         run: dotnet publish NinarFmPlayer.csproj -c Release -o publish
 

@@ -9,6 +9,9 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);lib/**;tests/**;worker/**</DefaultItemExcludes>
     <!-- Offline support: the build lists every asset with its hash for the published service worker. -->
     <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
+    <!-- No culture data (up to 1.1 MB on a first visit): the app formats with the invariant culture and compares text by
+         ordinal. Remove this before using a culture, e.g. Arabic dates or alphabetical sorting. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
   <ItemGroup>

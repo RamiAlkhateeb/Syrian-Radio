@@ -33,6 +33,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Install the WebAssembly build tools
+        # Lets publish rebuild the .NET runtime with only what the app uses: a smaller first download.
+        run: dotnet workload install wasm-tools
+
       - name: Restore dependencies
         run: dotnet restore NinarFmPlayer.csproj
 

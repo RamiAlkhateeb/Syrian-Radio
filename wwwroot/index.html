@@ -4,18 +4,31 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>راديو سوريا</title>
+    <meta name="description" content="استمع إلى الإذاعات السورية مباشرة من مكان واحد: نينار FM وشام FM وإذاعة دمشق وراديو سوريا وروزنة FM." />
+    <!-- Link preview (WhatsApp, Telegram, Facebook, X). No og:url: it would replace shared station links (/?station=…). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="راديو سوريا" />
+    <meta property="og:locale" content="ar_SY" />
+    <meta property="og:title" content="راديو سوريا: الإذاعات السورية مباشرة" />
+    <meta property="og:description" content="نينار FM وشام FM وإذاعة دمشق وراديو سوريا وروزنة FM. اضغط واستمع." />
+    <meta property="og:image" content="https://syrian-radio.pages.dev/img/link-preview.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="شعار راديو سوريا" />
+    <meta name="twitter:card" content="summary_large_image" />
     <base href="/" />
     <meta name="theme-color" content="#f7f7f9" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="راديو سوريا" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" type="image/png" href="img/favicon.png?v=20261025" />
-    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=20261025" />
+    <link rel="icon" type="image/png" href="img/favicon.png?v=20261224" />
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=20261224" />
     <link rel="preload" href="fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="_content/Nxt.UI/nxt.css" />
-    <link rel="stylesheet" href="css/app.css?v=20261223" />
+    <link rel="stylesheet" href="css/app.css?v=20261224" />
     <script src="_content/Nxt.UI/nxt.js"></script>
 </head>
 <body>
@@ -25,7 +38,7 @@
             <div class="boot-progress" aria-hidden="true"><i></i></div>
             <div class="boot-card">
                 <div class="boot-bar">
-                    <img src="img/logo.png?v=20261025" alt="" class="boot-logo" />
+                    <img src="img/logo.png?v=20261224" alt="" class="boot-logo" />
                     <div>
                         <div class="boot-title">راديو سوريا</div>
                         <div class="boot-sub">جاري التحميل…</div>
@@ -51,8 +64,16 @@
     <script src="js/launch.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
     <script>
-        // Offline support (the published worker precaches the app; in development it caches nothing).
-        if ("serviceWorker" in navigator) navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" });
+        // Offline support (the published worker precaches the app; in development it caches nothing). Registered once the
+        // app has replaced the boot screen, so the precache doesn't compete with a first visit's own downloads.
+        if ("serviceWorker" in navigator) {
+            const register = () => navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" });
+            new MutationObserver((_, observer) => {
+                if (document.querySelector("#app .boot")) return;
+                observer.disconnect();
+                register();
+            }).observe(document.getElementById("app"), { childList: true });
+        }
     </script>
 </body>
 </html>

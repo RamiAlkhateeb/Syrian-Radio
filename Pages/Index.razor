@@ -167,7 +167,7 @@
 
             <button type="button" class="ios-sleep-btn @(sleepMinutes > 0 ? "on" : "")" @onclick="CycleSleepTimer">
                 <NxtIcon Name="moon" />
-                @(sleepMinutes > 0 ? $"مؤقت النوم: {sleepMinutes} دقيقة" : "مؤقت النوم")
+                @(sleepMinutes > 0 ? $"يتوقف البث بعد {SleepTimerText.Minutes(sleepEndsAt - DateTime.UtcNow)}" : "مؤقت النوم")
             </button>
         </section>
     </div>
@@ -204,7 +204,9 @@
     private const string StationKey = "nxt.radio.station";
     private const string FavoritesKey = "nxt.radio.favorites";
     private HashSet<string> favorites = [];
+    // The chosen length (0 = off) and when it runs out; the button shows the time left.
     private int sleepMinutes;
+    private DateTime sleepEndsAt;
     private System.Threading.Timer? sleepTimer;
     private IEnumerable<int> SheetOrder => Enumerable.Range(0, Stations.Count).OrderBy(i => favorites.Contains(Stations[i].Id) ? 0 : 1);
     private readonly string embedFrameId = "syrian-radio-embed";
@@ -559,13 +561,27 @@
         sleepTimer?.Dispose();
         sleepTimer = null;
         if (sleepMinutes == 0) return;
-        sleepTimer = new System.Threading.Timer(_ => InvokeAsync(async () =>
+        sleepEndsAt = DateTime.UtcNow.AddMinutes(sleepMinutes);
+        // Wakes up each time the shown minute changes, and at the end.
+        var timer = sleepTimer = new System.Threading.Timer(me => InvokeAsync(() => OnSleepTick(me!)));
+        timer.Change(SleepTimerText.UntilNextMinute(sleepEndsAt - DateTime.UtcNow), System.Threading.Timeout.InfiniteTimeSpan);
+    }
+
+    private async Task OnSleepTick(object timer)
+    {
+        if (timer != sleepTimer) return;   // changed or switched off while this tick was on its way
+        var left = sleepEndsAt - DateTime.UtcNow;
+        if (left > TimeSpan.Zero)
+        {
+            sleepTimer.Change(SleepTimerText.UntilNextMinute(left), System.Threading.Timeout.InfiniteTimeSpan);
+        }
+        else
         {
             sleepMinutes = 0;
             resumeWhenOnline = false;
             if (isPlaying) await TogglePlay();
-            StateHasChanged();
-        }), null, TimeSpan.FromMinutes(sleepMinutes), System.Threading.Timeout.InfiniteTimeSpan);
+        }
+        StateHasChanged();
     }
 
     private void ToggleStationsSheet() => showStationsSheet = !showStationsSheet;
@@ -651,7 +667,8 @@
     private async Task OnShareClicked()
     {
         var shareText = $"اسمع هالمحطة معي: {DisplayName}";
-        var shareUrl = "https://syrian-radio.pages.dev/";
+        // The link opens the app on this station (read from ?station= at start).
+        var shareUrl = "https://syrian-radio.pages.dev/" + (CurrentStation is { } st ? $"?station={st.Id}" : "");
         var shareTitle = $"{DisplayName} - راديو سوريا";
 
         whatsappShareUrl = $"https://api.whatsapp.com/send?text={Uri.EscapeDataString(shareText + " " + shareUrl)}";

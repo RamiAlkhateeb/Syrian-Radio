@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Include="..\..\Shared\RadioStations.cs" Link="App\RadioStations.cs" />
     <Compile Include="..\..\Shared\DemoAssistant.cs" Link="App\DemoAssistant.cs" />
+    <Compile Include="..\..\Shared\SleepTimerText.cs" Link="App\SleepTimerText.cs" />
   </ItemGroup>
 
   <ItemGroup>
