@@ -1,12 +1,10 @@
 @* Feedback after the share button, with a one-tap WhatsApp fallback. *@
 
-<!-- Share Toast Feedback -->
-<div class="ios-toast" role="alert">
-    <span>@Message</span>
+<NxtToast Text="@Message" CssClass="share-toast">
     <a class="ios-toast-wa-btn" href="@WhatsappUrl" target="_blank" rel="noopener noreferrer">
         <NxtIcon Name="message-circle" /> مشاركة في واتساب
     </a>
-</div>
+</NxtToast>
 
 @code {
     [Parameter, EditorRequired] public string Message { get; set; } = "";

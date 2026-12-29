@@ -264,18 +264,12 @@ html, body {
 .back-link:hover,
 .back-link:focus-visible { color: var(--text); }
 
-.ios-onboarding-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: grid;
-    place-items: end center;
-    padding: 24px;
-    background: rgba(0, 0, 0, .56);
-}
-
+/* First-visit hint (NxtDialog): a card at the bottom that stays until its button is used. */
 .ios-onboarding {
-    width: min(100%, 440px);
+    --nxt-dialog-backdrop: rgba(0, 0, 0, .56);
+    width: min(100% - 48px, 440px);
+    max-width: none;
+    margin-bottom: 24px;
     padding: 28px 24px;
     text-align: right;
     background: #f8fafc;
@@ -295,7 +289,7 @@ html, body {
     font-size: 1.7rem;
 }
 
-.ios-onboarding h2 { font-size: 1.2rem; margin: 16px 0 8px; }
+.ios-onboarding h2 { font-size: 1.2rem; margin: 16px 0 8px; outline: none; }
 .ios-onboarding p { margin: 0; }
 .ios-onboarding ol { margin: 14px 0 22px; padding-right: 22px; line-height: 2; }
 
@@ -376,41 +370,31 @@ html, body {
     line-height: 1.6;
 }
 
-/* Platform Switcher Tabs */
+/* iPhone or Android (NxtSegmented) */
 .install-tabs {
+    --nxt-segmented-bg: var(--nxt-border);
+    --nxt-segmented-radius: 14px;
+    --nxt-segmented-item-radius: 10px;
+    --nxt-segmented-item-pad: 9px 20px;
+    --nxt-segmented-h: 0;
+    --nxt-segmented-size: 0.95rem;
+    --nxt-segmented-ink: var(--text-dim);
+    --nxt-segmented-on: var(--nxt-card);
+    --nxt-segmented-ink-on: var(--text);
+    --nxt-segmented-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     display: inline-flex;
-    background: var(--nxt-border);
-    padding: 4px;
-    border-radius: 14px;
-    gap: 4px;
+    flex-wrap: nowrap;
     margin: 0 auto;
 }
 
-.install-tab-btn {
-    border: none;
-    background: transparent;
-    padding: 9px 20px;
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--text-dim);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s ease;
+.install-tabs label {
+    flex: 0 1 auto;
+    min-width: 0;
+    line-height: normal;
+    white-space: normal;
 }
 
-.install-tab-btn.active {
-    background: var(--nxt-card);
-    color: var(--text);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.tab-badge-icon {
-    font-size: 1.1rem;
-}
+.install-tabs .nxt-icon { width: 18px; height: 18px; }
 
 .install-card {
     width: min(100%, 640px);
@@ -427,62 +411,28 @@ html, body {
     }
 }
 
-/* Swipeable step-by-step carousel */
-.ios-carousel {
-    position: relative;
-    width: 100%;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-}
+/* The steps (NxtInstallCarousel) */
+.nxt-carousel { gap: 0; }
 
-.ios-carousel-progress {
-    text-align: center;
+.nxt-carousel-progress {
+    margin: 0 0 12px;
     color: var(--text-dim);
     font-size: .9rem;
-    margin: 0 0 12px;
+    font-weight: inherit;
 }
 
-.ios-carousel-progress strong {
-    color: var(--text);
-}
+.nxt-carousel-progress strong { color: var(--text); }
 
-/* Dedicated clipping viewport that isolates track transform from outer card */
-.ios-carousel-viewport {
-    width: 100%;
-    overflow: hidden;
-    position: relative;
-    border-radius: 16px;
-    direction: ltr;
-    background: var(--nxt-inset);
-    border: 1px solid var(--border);
-}
+.nxt-carousel-viewport { border: 1px solid var(--border); }
 
-.ios-carousel-track {
-    display: flex;
-    direction: ltr;
-    width: 100%;
-    transition: transform .35s cubic-bezier(0.25, 1, 0.5, 1);
-    will-change: transform;
-}
+.nxt-carousel-track { transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
 
-.ios-carousel-slide {
-    flex: 0 0 100%;
-    width: 100%;
-    min-width: 100%;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-}
-
-.ios-carousel-copy {
-    direction: rtl;
-    text-align: center;
+.nxt-carousel-copy {
+    display: block;
     padding: 16px 16px 6px;
 }
 
-.ios-step-badge {
-    display: inline-block;
+.nxt-carousel-copy .nxt-badge {
     margin-bottom: 8px;
     padding: 3px 12px;
     border-radius: 12px;
@@ -492,121 +442,89 @@ html, body {
     font-weight: var(--fw-bold);
 }
 
-.ios-carousel-copy h2 {
+.nxt-carousel-copy h2 {
     margin: 0 0 6px;
     font-size: 1.25rem;
     color: var(--text);
 }
 
-.ios-carousel-copy p {
-    margin: 0;
+.nxt-carousel-copy p {
+    max-width: 520px;
+    margin-inline: auto;
     color: var(--text-dim);
     font-size: .95rem;
     line-height: 1.6;
-    max-width: 520px;
-    margin-inline: auto;
 }
 
-.ios-carousel-image-frame {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8px 12px 14px;
-    min-height: 0;
-}
-
-.ios-carousel-img {
-    display: block;
+.nxt-carousel-img {
     width: auto;
-    max-width: 100%;
+    max-width: calc(100% - 24px);
     max-height: min(52vh, 420px);
-    object-fit: contain;
+    margin: 8px auto 14px;
+    border: 2px solid rgba(0, 0, 0, .06);
     border-radius: 16px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, .14);
-    border: 2px solid rgba(0, 0, 0, .06);
+    background: none;
 }
 
-.ios-carousel-dots {
-    display: flex;
-    justify-content: center;
+.nxt-carousel-dots {
     gap: 8px;
     margin: 16px 0 4px;
 }
 
-.ios-carousel-dot {
+.nxt-carousel-dots button {
     width: 9px;
     height: 9px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: var(--nxt-border);
-    cursor: pointer;
     transition: background .2s ease, transform .2s ease;
 }
 
-.ios-carousel-dot.active {
+.nxt-carousel-dots .active {
+    width: 9px;
+    border-radius: 50%;
     background: var(--brand-red-bright);
     transform: scale(1.35);
 }
 
-.ios-carousel-actions {
-    display: flex;
+.nxt-carousel-actions {
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
     margin-top: 18px;
 }
 
-.ios-carousel-actions > * {
-    flex: 1;
+.nxt-carousel-actions .nxt-button {
     min-height: 46px;
-}
-
-.ios-carousel-actions button,
-.ios-carousel-actions a {
-    border: none;
+    gap: 6px;
+    padding: 0 6px;
+    border: 0;
     border-radius: 12px;
-    font-family: inherit;
-    font-size: 1rem;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: all .2s ease;
-}
-
-.ios-nav-back {
-    color: var(--brand-red-bright);
-    background: rgba(var(--accent-rgb), .1);
-}
-
-.ios-nav-back:hover {
-    background: rgba(var(--accent-rgb), .18);
-}
-
-.ios-nav-next,
-.ios-nav-done {
-    color: white;
     background: var(--brand-red-bright);
     box-shadow: 0 4px 14px rgba(var(--accent-rgb), .3);
+    color: white;
+    font-size: 1rem;
+    text-decoration: none;
 }
 
-.ios-nav-next:hover,
-.ios-nav-done:hover {
+.nxt-carousel-actions .nxt-icon { width: 17px; height: 17px; }
+
+.nxt-carousel-actions .nxt-button:hover {
+    background: var(--brand-red-bright);
     filter: brightness(1.06);
     transform: translateY(-1px);
 }
 
-.ios-nav-spacer {
-    flex: 1;
+.nxt-carousel-actions .nxt-button-secondary {
+    background: rgba(var(--accent-rgb), .1);
+    box-shadow: none;
+    color: var(--brand-red-bright);
+}
+
+.nxt-carousel-actions .nxt-button-secondary:hover {
+    background: rgba(var(--accent-rgb), .18);
+    filter: none;
+    transform: none;
 }
 
 @media (max-width: 600px) {
-    .ios-carousel-img {
-        max-height: 44vh;
-    }
+    .nxt-carousel-img { max-height: 44vh; }
 }
 
 /* ==========================================================================
@@ -1082,25 +1000,20 @@ html, body {
     cursor: pointer;
 }
 
-/* Toast Notification */
-.ios-toast {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 150;
-    background: var(--nxt-ink);
-    color: #ffffff;
-    padding: 10px 18px;
-    border-radius: 30px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    display: flex;
-    align-items: center;
-    gap: 12px;
+/* After sharing (NxtToast) */
+.share-toast {
+    --nxt-toast-bg: var(--nxt-ink);
+    --nxt-toast-ink: #ffffff;
+    --nxt-toast-bottom: 24px;
+    --nxt-toast-w: fit-content;
+    --nxt-toast-radius: 30px;
+    --nxt-toast-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    max-width: 50%;
     font-size: 0.88rem;
-    font-weight: 600;
-    animation: toastUp 0.25s ease-out;
+    cursor: auto;
 }
+
+.share-toast.has-action { padding: 10px 18px; }
 
 .ios-toast-wa-btn {
     background: #25d366;
@@ -1115,16 +1028,6 @@ html, body {
 @keyframes slideUp {
     from { transform: translateY(100%); }
     to { transform: translateY(0); }
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-@keyframes toastUp {
-    from { transform: translate(-50%, 20px); opacity: 0; }
-    to { transform: translate(-50%, 0); opacity: 1; }
 }
 
 .ios-sleep-btn {
@@ -1246,95 +1149,59 @@ html, body {
     margin: 2px 0 4px;
 }
 
-.ios-tool-btn {
-    background: none;
-    border: none;
-    color: var(--brand-red-bright);
-    cursor: pointer;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    transition: transform 0.15s ease, background 0.15s ease;
+/* Its buttons (NxtIconButton) */
+.ios-toolbar {
+    --nxt-icon-button-bg: none;
+    --nxt-icon-button-ink: var(--brand-red-bright);
+    --nxt-icon-button-hover: rgba(var(--accent-rgb), 0.08);
+    --nxt-icon-button-ink-hover: var(--brand-red-bright);
+    --nxt-icon-button-icon: 22px;
+    --nxt-icon-button-stroke: 2;
 }
 
-.ios-tool-btn:hover {
-    background: rgba(var(--accent-rgb), 0.08);
-    transform: scale(1.08);
-}
+.ios-toolbar .nxt-icon-button:hover:not(:active) { transform: scale(1.08); }
 
-.ios-tool-btn:active {
-    transform: scale(0.94);
-}
-
-/* Stations Bottom Sheet Modal */
-.ios-sheet-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 120;
+/* Stations (NxtBottomSheet) */
+.nxt-sheet-backdrop {
     background: rgba(0, 0, 0, 0.42);
     backdrop-filter: blur(4px);
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    animation: fadeIn 0.2s ease-out;
 }
 
-.ios-stations-sheet {
-    width: min(100%, 460px);
-    background: var(--nxt-card);
-    border-radius: 28px 28px 0 0;
-    padding: 12px 20px 32px;
-    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.15);
-    max-height: 80vh;
-    overflow-y: auto;
+.nxt-sheet {
+    --nxt-sheet-max: 460px;
+    --nxt-sheet-h: 80vh;
+    --nxt-sheet-pad: 12px 20px 32px;
+    --nxt-sheet-radius: 28px 28px 0 0;
+    --nxt-sheet-shadow: 0 -10px 40px rgba(0, 0, 0, 0.15);
     animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.ios-sheet-grabber {
+.nxt-sheet-handle {
     width: 36px;
     height: 5px;
     border-radius: 3px;
-    background: var(--nxt-border);
     margin: 4px auto 14px;
 }
 
-.ios-sheet-title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-}
+.nxt-sheet-head { margin-bottom: 16px; }
 
-.ios-sheet-title-row h2 {
+.nxt-sheet h2 {
     margin: 0;
     font-size: 1.25rem;
     font-weight: 700;
     color: var(--text);
 }
 
-.ios-sheet-close {
+.nxt-sheet-close {
     width: 30px;
     height: 30px;
-    border-radius: 50%;
     background: var(--nxt-inset);
-    border: none;
     color: var(--nxt-text-2);
-    font-size: 13px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
     transition: background 0.15s ease;
 }
 
-.ios-sheet-close:hover {
-    background: var(--nxt-border);
-}
+.nxt-sheet-close:hover { background: var(--nxt-border); }
+.nxt-sheet-close .nxt-icon { width: 16px; height: 16px; }
 
 .ios-stations-list {
     display: flex;
@@ -1446,22 +1313,14 @@ html, body {
 .ios-play-btn .nxt-icon { width: 32px; height: 32px; }
 .ios-step-btn .nxt-icon { width: 26px; height: 26px; }
 .ios-toast-wa-btn,
-.back-link,
-.ios-nav-back,
-.ios-nav-next,
-.ios-nav-done {
+.back-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
 }
 .ios-toast-wa-btn .nxt-icon { width: 15px; height: 15px; }
-.back-link .nxt-icon,
-.ios-nav-back .nxt-icon,
-.ios-nav-next .nxt-icon,
-.ios-nav-done .nxt-icon { width: 17px; height: 17px; }
-.tab-badge-icon { display: inline-grid; }
-.tab-badge-icon .nxt-icon { width: 18px; height: 18px; }
+.back-link .nxt-icon { width: 17px; height: 17px; }
 .ios-onboarding-icon .nxt-icon { width: 22px; height: 22px; }
 
 /* Now playing (song/programme title from the stream proxy), under the station name */
@@ -1499,7 +1358,6 @@ html, body {
 }
 
 /* Line icons in the card's toolbar, sheet and status */
-.ios-tool-btn .nxt-icon { width: 22px; height: 22px; }
 .ios-other-stations-btn,
 .ios-item-btn,
 .ios-sleep-btn,
@@ -1514,7 +1372,6 @@ html, body {
 .ios-sleep-btn .nxt-icon,
 .ios-embed-open .nxt-icon { width: 15px; height: 15px; }
 .ios-sleep-btn { display: flex; }
-.ios-sheet-close .nxt-icon { width: 16px; height: 16px; }
 .ios-fav-btn { display: grid; place-items: center; }
 .ios-fav-btn .nxt-icon { width: 22px; height: 22px; }
 .ios-fav-btn.on .nxt-icon { fill: currentColor; }

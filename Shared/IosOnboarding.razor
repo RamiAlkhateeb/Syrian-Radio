@@ -1,19 +1,18 @@
 @* First-visit hint on iOS Safari: how to add the app to the home screen (iosOnboarding.js decides when). *@
 
-<!-- iOS Add-to-Home First Visit Modal -->
-<div class="ios-onboarding-backdrop" role="presentation">
-    <section class="ios-onboarding" role="dialog" aria-modal="true" aria-labelledby="ios-onboarding-title">
-        <span class="ios-onboarding-icon" aria-hidden="true"><NxtIcon Name="share" /></span>
-        <h2 id="ios-onboarding-title">أضف راديو سوريا إلى الشاشة الرئيسية</h2>
-        <p>للوصول السريع إلى التطبيق من هاتفك:</p>
-        <ol>
-            <li>اضغط زر المشاركة في Safari.</li>
-            <li>اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</li>
-        </ol>
-        <button class="ios-onboarding-dismiss" @onclick="OnDismiss">فهمت</button>
-    </section>
-</div>
+<NxtDialog @ref="dialog" CssClass="ios-onboarding" TitleId="ios-onboarding-title" Focus="ios-onboarding-title" Stays="true" OnClosed="OnDismiss">
+    <span class="ios-onboarding-icon" aria-hidden="true"><NxtIcon Name="share" /></span>
+    <h2 id="ios-onboarding-title" tabindex="-1">أضف راديو سوريا إلى الشاشة الرئيسية</h2>
+    <p>للوصول السريع إلى التطبيق من هاتفك:</p>
+    <ol>
+        <li>اضغط زر المشاركة في Safari.</li>
+        <li>اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</li>
+    </ol>
+    <button type="button" class="ios-onboarding-dismiss" @onclick="() => dialog!.CloseAsync()">فهمت</button>
+</NxtDialog>
 
 @code {
+    private NxtDialog? dialog;
+
     [Parameter] public EventCallback OnDismiss { get; set; }
 }
