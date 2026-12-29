@@ -34,8 +34,11 @@
             </div>
         }
 
-        <!-- Main Display: Frequency + Station Name -->
+        <!-- Main Display: Logo, Frequency + Station Name -->
         <section class="ios-station-display @(ShowEmbed ? "compact" : "")">
+            <span class="ios-station-logo">
+                @if (CurrentStation is { } shown) { <img src="@shown.Logo" alt="" /> } else { <NxtIcon Name="radio" /> }
+            </span>
             <div class="ios-station-main">
                 <div class="ios-frequency-wrap" dir="ltr">
                     <span class="ios-frequency-val">@DisplayFrequency</span>
@@ -45,22 +48,32 @@
                 <h1 class="ios-station-title">@DisplayName</h1>
             </div>
 
-            @if (nowPlaying is not null)
-            {
-                <p class="ios-now-playing" aria-live="polite">
-                    <span class="ios-now-playing-label"><NxtIcon Name="headphones" /> يُبث الآن</span>
-                    <span class="ios-now-playing-title">@nowPlaying.Title</span>
-                </p>
-            }
-
-            <button type="button" class="ios-other-stations-btn" @onclick="ToggleStationsSheet">
-                <NxtIcon Name="radio" /> محطات أخرى
-            </button>
+            <!-- One line for whatever matters now: what went wrong, the song, or what this station is. -->
+            <div class="ios-station-line @(IsFailed ? "is-error" : "")" aria-live="polite">
+                @if (IsFailed)
+                {
+                    <p>@(resumeWhenOnline ? "لا يوجد اتصال بالإنترنت. سيعود البث تلقائياً عند عودة الاتصال."
+                         : isOffline ? "لا يوجد اتصال بالإنترنت. أعد المحاولة عند عودة الاتصال."
+                         : $"تعذّر الاتصال بـ{CurrentStation!.Name}. اضغط زر إعادة المحاولة.")</p>
+                }
+                else if (nowPlaying is not null)
+                {
+                    <p class="ios-now-playing-label"><NxtIcon Name="headphones" /> يُبث الآن</p>
+                    <p class="ios-now-playing-title">@nowPlaying.Title</p>
+                }
+                else
+                {
+                    <p>@StationLine</p>
+                }
+            </div>
         </section>
 
         <nav class="ios-toolbar" aria-label="أدوات الراديو">
             <NxtIconButton Href="settings" Label="الإعدادات"><NxtIcon Name="settings" /></NxtIconButton>
-            <NxtIconButton OnClick="ToggleStationsSheet" Label="قائمة المحطات"><NxtIcon Name="star" /></NxtIconButton>
+            <NxtIconButton OnClick="ToggleCurrentFavorite" Disabled="CurrentStation is null" CssClass="@(IsFavorite ? "is-fav" : "")"
+                           Label="@(IsFavorite ? $"إزالة {DisplayName} من المفضلة" : $"إضافة {DisplayName} إلى المفضلة")">
+                <NxtIcon Name="star" CssClass="@(IsFavorite ? "is-filled" : "")" />
+            </NxtIconButton>
             <NxtIconButton Href="ai" Label="المساعد الذكي"><NxtIcon Name="sparkles" /></NxtIconButton>
             <NxtIconButton OnClick="OnShareClicked" Label="مشاركة التطبيق"><NxtIcon Name="share" /></NxtIconButton>
             @if (CurrentStation is { } site && !string.IsNullOrEmpty(site.Href))
@@ -90,69 +103,7 @@
             </section>
         }
 
-        <!-- Audio Player Controls -->
         <section class="ios-controls-section">
-            <!-- Media controls are not mirrored in RTL: previous on the left, next on the right. -->
-            <div class="ios-playback-row" dir="ltr">
-                <button type="button" class="ios-step-btn" @onclick="PrevStation" aria-label="المحطة السابقة">
-                    <NxtIcon Name="skip-back" CssClass="is-filled" />
-                </button>
-
-                @if (IsLiveStream)
-                {
-                    <button type="button"
-                            class="ios-play-btn @(isPlaying ? "playing" : "") @(IsFailed ? "is-failed" : "")"
-                            @onclick="TogglePlay"
-                            aria-label="@(isPlaying ? "إيقاف مؤقت" : IsFailed ? "إعادة المحاولة" : "تشغيل")">
-                        @if (IsFailed)
-                        {
-                            <NxtIcon Name="refresh" />
-                        }
-                        else
-                        {
-                            <NxtIcon Name="@(isPlaying ? "pause" : "play")" CssClass="is-filled" />
-                        }
-                    </button>
-                }
-                else
-                {
-                    <button type="button"
-                            class="ios-play-btn external"
-                            @onclick="OpenExternalStation"
-                            aria-label="فتح البث الرسمي لـ @CurrentStation?.Name">
-                        <NxtIcon Name="external-link" />
-                    </button>
-                }
-
-                <button type="button" class="ios-step-btn" @onclick="NextStation" aria-label="المحطة التالية">
-                    <NxtIcon Name="skip-forward" CssClass="is-filled" />
-                </button>
-            </div>
-
-            <div class="ios-playback-hint @(IsFailed ? "is-error" : "")">
-                @if (IsFailed)
-                {
-                    @(resumeWhenOnline ? "لا يوجد اتصال بالإنترنت. سيعود البث تلقائياً عند عودة الاتصال."
-                      : isOffline ? "لا يوجد اتصال بالإنترنت. اضغط لإعادة المحاولة عند عودة الاتصال."
-                      : $"تعذّر الاتصال بـ{CurrentStation!.Name}. اضغط لإعادة المحاولة.")
-                }
-                else if (CurrentStation != null)
-                {
-                    @if (CurrentStation.IsLiveStream)
-                    {
-                        @(isPlaying ? $"البث المباشر يعمل لـ {CurrentStation.Name}" : $"اضغط للاستماع إلى البث المباشر لـ {CurrentStation.Name}")
-                    }
-                    else
-                    {
-                        @(CurrentStation.EmbedUrl is null ? $"اضغط للفتح على الموقع الرسمي لـ {CurrentStation.Name}" : $"استمع من صفحة {CurrentStation.Name} أعلاه")
-                    }
-                }
-                else
-                {
-                    @(isPlaying ? "صوت التشويش يعمل الآن" : "ابحث عن محطة أو استمع لصوت التشويش")
-                }
-            </div>
-
             <div class="ios-volume-container" dir="ltr">
                 <span class="ios-vol-icon min"><NxtIcon Name="volume-1" /></span>
                 <input type="range"
@@ -164,13 +115,12 @@
                        @oninput="OnVolumeChanged" />
                 <span class="ios-vol-icon max"><NxtIcon Name="volume-2" /></span>
             </div>
-
-            <button type="button" class="ios-sleep-btn @(sleepMinutes > 0 ? "on" : "")" @onclick="CycleSleepTimer">
-                <NxtIcon Name="moon" />
-                @(sleepMinutes > 0 ? $"يتوقف البث بعد {SleepTimerText.Minutes(sleepEndsAt - DateTime.UtcNow)}" : "مؤقت النوم")
-            </button>
         </section>
     </div>
+
+    <!-- The player bar. Media controls are not mirrored in RTL: previous on the left, next on the right. -->
+    <NxtBottomNav Tabs="PlayerBar" Label="التحكم بالبث" role="group" dir="ltr" Fade="true" CssClass="@(IsFailed ? "is-failed" : "")"
+                  ActionLabel="@PlayLabel" ActionIcon="PlayIcon" OnAction="PlayOrOpen" ActionOpensDialog="false" />
 
     <!-- Hidden audio element for in-page live playback -->
     <audio id="@audioElementId" preload="none"></audio>
@@ -204,10 +154,11 @@
     private const string StationKey = "nxt.radio.station";
     private const string FavoritesKey = "nxt.radio.favorites";
     private HashSet<string> favorites = [];
-    // The chosen length (0 = off) and when it runs out; the button shows the time left.
+    // The chosen length (0 = off) and when it runs out; the bar shows the time left.
     private int sleepMinutes;
     private DateTime sleepEndsAt;
     private System.Threading.Timer? sleepTimer;
+    private string SleepLeft => SleepTimerText.Minutes(sleepEndsAt - DateTime.UtcNow);
     private IEnumerable<int> SheetOrder => Enumerable.Range(0, Stations.Count).OrderBy(i => favorites.Contains(Stations[i].Id) ? 0 : 1);
     private readonly string embedFrameId = "syrian-radio-embed";
     private bool embedFailed;
@@ -219,12 +170,37 @@
     private string DisplayName => CurrentStation?.Name ?? "تشويش";
     private string DisplayFrequency => CurrentStation?.DialFrequency ?? currentFrequency.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
     private string DisplayUnit => CurrentStation?.DialUnit ?? "FM";
-    private string DisplayDescription => CurrentStation?.Description ?? "ابحث عن محطة...";
+    private string StationLine => CurrentStation switch
+    {
+        null => isPlaying ? "صوت التشويش يعمل الآن" : "ابحث عن محطة أو استمع لصوت التشويش",
+        { IsLiveStream: true } st => st.Description,
+        { EmbedUrl: null } st => $"اضغط للفتح على الموقع الرسمي لـ {st.Name}",
+        var st => $"استمع من صفحة {st.Name} أدناه"
+    };
     private bool IsLiveStream => CurrentStation?.IsLiveStream ?? true;
     // statusClass follows the audio element's own events, so this tracks real playback, not the tap.
     private bool IsOnAir => isPlaying && CurrentStation is { IsLiveStream: true } && statusClass == "live";
     // The current live stream gave up after its retries (or the network went away); tapping play retries.
     private bool IsFailed => !isPlaying && CurrentStation is { IsLiveStream: true } && statusClass == "error";
+    private bool IsFavorite => CurrentStation is { } st && favorites.Contains(st.Id);
+
+    private string PlayLabel => !IsLiveStream ? $"فتح البث الرسمي لـ {DisplayName}" : isPlaying ? "إيقاف مؤقت" : IsFailed ? "إعادة المحاولة" : "تشغيل";
+    private RenderFragment PlayIcon => !IsLiveStream ? @<NxtIcon Name="external-link" />
+        : IsFailed ? @<NxtIcon Name="refresh" />
+        : @<NxtIcon Name="@(isPlaying ? "pause" : "play")" CssClass="is-filled" />;
+
+    private IReadOnlyList<NxtNavTab> PlayerBar =>
+    [
+        new("sleep", sleepMinutes > 0 ? SleepLeft : "النوم", @<NxtIcon Name="moon" />)
+        {
+            OnClick = EventCallback.Factory.Create(this, CycleSleepTimer), On = sleepMinutes > 0,
+            Note = sleepMinutes > 0 ? "حتى يتوقف البث" : "مؤقت إيقاف البث"
+        },
+        new("previous", "المحطة السابقة", @<NxtIcon Name="skip-back" CssClass="is-filled" />) { OnClick = EventCallback.Factory.Create(this, PrevStation), IconOnly = true },
+        new("next", "المحطة التالية", @<NxtIcon Name="skip-forward" CssClass="is-filled" />) { OnClick = EventCallback.Factory.Create(this, NextStation), IconOnly = true },
+        new("stations", "المحطات", @<NxtIcon Name="radio" />) { OnClick = EventCallback.Factory.Create(this, ToggleStationsSheet), OpensDialog = true }
+    ];
+
     private bool isOffline;
     // The stream was lost because the network went away: play again when it returns. Any pause or station change clears it.
     private bool resumeWhenOnline;
@@ -332,6 +308,8 @@
         }
         UpdateNowPlayingPolling();
     }
+
+    private Task PlayOrOpen() => IsLiveStream ? TogglePlay() : OpenExternalStation();
 
     private async Task OpenExternalStation()
     {
@@ -548,6 +526,8 @@
         }
         UpdateNowPlayingPolling();
     }
+
+    private Task ToggleCurrentFavorite() => CurrentStation is { } st ? ToggleFavorite(st.Id) : Task.CompletedTask;
 
     private async Task ToggleFavorite(string id)
     {
