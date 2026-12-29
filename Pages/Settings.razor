@@ -1,9 +1,32 @@
 @page "/settings"
+@inject IJSRuntime JS
 
 <PageTitle>الإعدادات - راديو سوريا</PageTitle>
 
-@* The family settings shell, same as Makdous and NxtTask. Radio is Arabic-only, so there is no language card. *@
+@* The family's cards in the family's order, but About is only about the developer. Radio is Arabic-only, so there is no language card. *@
 <div class="nxt-page">
-    <NxtSettingsPage BackHref="/" InstallHref="install" />
-    <p class="settings-footer"><a class="nxt-link" href="privacy">سياسة الخصوصية</a></p>
+    <div class="nxt-settings" dir="rtl">
+        <NxtPageHeader Icon="settings" Title="الإعدادات" Subtitle="خصّص التطبيق كما يناسبك" BackHref="/" BackLabel="رجوع" />
+        <div class="nxt-settings-sections">
+            <ThemeSection />
+            <AiSection />
+            <InstallSection Href="install" />
+            <DeveloperSection />
+        </div>
+    </div>
+    <p class="settings-footer">
+        <a class="nxt-link" href="privacy">سياسة الخصوصية</a>
+        @if (!string.IsNullOrWhiteSpace(version)) { <span class="nxt-caption">الإصدار <bdi>@version</bdi></span> }
+    </p>
 </div>
+
+@code {
+    private string? version;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { version = await JS.InvokeAsync<string?>("nxt.getVersion"); } catch (JSException) { }
+        if (version is not null) StateHasChanged();
+    }
+}

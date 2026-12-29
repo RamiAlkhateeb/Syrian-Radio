@@ -1,7 +1,8 @@
 @page "/about"
-@inject NavigationManager Nav
 
-@* About now lives on the settings page, as in the other family apps. Kept so old links still work. *@
-@code {
-    protected override void OnInitialized() => Nav.NavigateTo("settings", replace: true);
-}
+<PageTitle>عن المطوّر - راديو سوريا</PageTitle>
+
+<div class="nxt-page">
+    <NxtPageHeader Icon="info" Title="عن المطوّر" BackHref="/" BackLabel="رجوع" />
+    <div class="nxt-settings-sections"><DeveloperSection /></div>
+</div>

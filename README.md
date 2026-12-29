@@ -20,6 +20,7 @@ Open the `https://localhost:<port>` address printed by the command. Stop the ser
 - `Pages/Index.razor`: the radio home: one receiver card (frequency, now playing, toolbar, FM tuner, controls, volume, sleep timer, embedded station pages) and the «محطات الراديو» sheet with favourites.
 - `Shared/TunerScale.razor`, `Shared/StationsSheet.razor`, `Shared/ShareToast.razor`, `Shared/IosOnboarding.razor`: the home page's FM tuner ruler, station sheet, share toast and iOS add-to-home hint (markup only; the state stays in `Index.razor`).
 - `Pages/Assistant.razor`: AI song assistant (up to two short questions, then a list of songs to tap, then a YouTube link for the chosen one).
+- `Shared/UsageService.cs`, `Shared/UsageLog.cs`: time in the app and per station, kept in localStorage; `UsageRing` and `UsagePanel` show it. `Shared/ProfileService.cs` and `Pages/Me.razor`: the listener's name and picture, also only on the device.
 - `Shared/RadioStations.cs`: the station list shared by the player and the assistant.
 - `Shared/DemoAssistant.cs`: the assistant's keyless demo mode (registered in `Program.cs` as Nxt.UI's `IAiFallback`).
 - `wwwroot/js/radioPlayer.js`: native audio (incl. HLS via hls.js), auto-reconnect, Media Session, tuner, now-playing lookup.
