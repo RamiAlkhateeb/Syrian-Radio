@@ -1,0 +1,60 @@
+@page "/me"
+@implements IAsyncDisposable
+@inject ProfileService Profile
+@inject UsageService Usage
+@inject ToastService Toasts
+@inject IJSRuntime JS
+
+<PageTitle>معلوماتي - راديو سوريا</PageTitle>
+
+<div class="nxt-page">
+    <NxtPageHeader Icon="user" Title="معلوماتي" Subtitle="تُحفظ على هذا الجهاز فقط" BackHref="/" BackLabel="رجوع" />
+    <div class="nxt-settings-sections">
+        <NxtCard CssClass="nxt-settings-card">
+            <div class="me-photo">
+                <NxtAvatar Src="@Profile.Photo" Name="@Profile.Name" CssClass="is-xl" />
+                <div class="me-photo-actions">
+                    <label class="me-pick">
+                        @(Profile.Photo == "" ? "أضف صورة" : "غيّر الصورة")
+                        <input type="file" accept="image/*" class="nxt-sr" @ref="photo" @onchange="TakePhotoAsync" />
+                    </label>
+                    @if (Profile.Photo != "") { <button type="button" class="me-pick" @onclick='() => Profile.SetPhotoAsync("")'>احذف الصورة</button> }
+                </div>
+            </div>
+            <label class="nxt-label" for="my-name">الاسم</label>
+            <input id="my-name" class="nxt-input" maxlength="40" autocomplete="given-name" value="@Profile.Name" @onchange='e => Profile.SetNameAsync(e.Value as string ?? "")' />
+        </NxtCard>
+        <NxtSettingsSection Icon="headphones" Title="سجل الاستماع" Description="@($"استمعت حتى الآن: {DurationText.Of(Usage.Log.Sum(UsageService.Today, null).Heard)}")">
+            <button type="button" class="me-pick" @onclick="ClearAsync">@(sure ? "اضغط مرة أخرى للتأكيد" : "امسح سجل الاستماع")</button>
+        </NxtSettingsSection>
+    </div>
+</div>
+
+@code {
+    private ElementReference photo;
+    private IJSObjectReference? module;
+    private bool sure;
+
+    protected override async Task OnInitializedAsync() => await Profile.LoadAsync();
+
+    private async Task TakePhotoAsync()
+    {
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/profile.js");
+        if (await module.InvokeAsync<string?>("readPhoto", photo, 256) is not { } picture) return;
+        if (picture == "") Toasts.Show("تعذّر فتح هذه الصورة. جرّب صورة أخرى.", isError: true);
+        else await Profile.SetPhotoAsync(picture);
+    }
+
+    private async Task ClearAsync()
+    {
+        if (!sure) { sure = true; return; }
+        sure = false;
+        await Usage.ClearAsync();
+        Toasts.Show("مُسح سجل الاستماع");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null) await module.DisposeAsync();
+    }
+}

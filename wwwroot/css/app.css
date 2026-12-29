@@ -587,7 +587,8 @@ html, body {
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .07), 0 8px 20px rgba(0, 0, 0, .1);
 }
 
-.ios-station-logo img { width: 100%; height: 100%; object-fit: contain; }
+/* The picture keeps its own shape, so its corners are rounded even when the logo itself is square. */
+.ios-station-logo img { max-width: 100%; max-height: 100%; border-radius: 18px; }
 
 /* Between two stations */
 .ios-station-logo .nxt-icon { width: 44px; height: 44px; color: #77777c; }
@@ -959,11 +960,10 @@ html, body {
     --nxt-nav-h: 74px;
     --nxt-nav-pad: 6px;
     --nxt-nav-max: 390px;   /* as wide as the card */
-    --nxt-nav-glass: rgba(252, 252, 254, .62);
-    --nxt-nav-filter: blur(13px) saturate(1.9);
+    --nxt-nav-glass: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(250, 250, 253, .34));
+    --nxt-nav-filter: blur(16px) saturate(1.9);
     --nxt-nav-edge: rgba(255, 255, 255, .9);
     --nxt-nav-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 12px 30px rgba(0, 0, 0, .18), inset 0 1px 1px var(--nxt-nav-edge);
-    --nxt-nav-fade-h: 74px;
     --nxt-nav-ink: #55555a;
     --nxt-nav-ink-on: var(--nxt-accent);
     --nxt-nav-size: 13px;
@@ -975,7 +975,7 @@ html, body {
 }
 
 :root[data-theme="dark"] {
-    --nxt-nav-glass: rgba(50, 50, 53, .62);
+    --nxt-nav-glass: linear-gradient(180deg, rgba(78, 78, 84, .55), rgba(38, 38, 42, .4));
     --nxt-nav-edge: rgba(255, 255, 255, .14);
     --nxt-nav-ink: #c4c4ca;
 }
@@ -1071,6 +1071,60 @@ html, body {
     align-items: center;
     justify-content: space-between;
 }
+
+.ios-radio-top-middle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Your listening today, opposite the profile button */
+.usage-button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+}
+
+.usage-button:active { transform: scale(.94); }
+.usage-ring { width: 36px; height: 36px; rotate: -90deg; }
+.usage-ring circle { fill: none; stroke: var(--tint); stroke-width: 5; }
+.usage-ring .usage-ring-track { stroke: var(--nxt-border); }
+:root[data-theme="dark"] .usage-ring circle:not(.usage-ring-track) { stroke: color-mix(in srgb, var(--tint) 72%, #fff); }
+:root[data-theme="dark"] .usage-bar i { background: color-mix(in srgb, var(--tint) 72%, #fff); }
+
+.usage-panel { display: grid; gap: 14px; }
+.usage-panel h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.usage-panel .nxt-stat-tile { box-shadow: none; }
+.usage-panel .nxt-stat-value { font-size: 16px; }
+.usage-stations { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.usage-stations li { display: flex; align-items: center; gap: 10px; }
+.usage-stations li > div { flex: 1; min-width: 0; }
+.usage-stations img { width: 36px; height: 36px; padding: 3px; border-radius: 10px; background: #fff; object-fit: contain; box-shadow: 0 0 0 1px rgba(0, 0, 0, .07); }
+.usage-stations p { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 5px; font-size: .88rem; }
+.usage-stations p span { color: var(--nxt-text-2); }
+.usage-bar { height: 6px; border-radius: 3px; background: var(--nxt-inset); overflow: hidden; }
+.usage-bar i { display: block; height: 100%; border-radius: 3px; background: var(--tint); }
+.usage-note { margin: 0; font-size: .8rem; color: var(--nxt-text-2); }
+
+.menu-name { margin: 0; padding: 8px 12px; font-weight: 700; overflow-wrap: anywhere; }
+
+/* The developer card and the listener's own page */
+.developer { display: flex; align-items: flex-start; gap: 14px; }
+.developer img { flex: none; width: 72px; height: 72px; border-radius: 18px; image-rendering: pixelated; }
+.developer h2 { margin: 0 0 4px; font-size: .82rem; color: var(--nxt-text-2); }
+.developer p { margin: 4px 0 0; font-size: .9rem; color: var(--nxt-text-2); }
+.developer-links { margin-inline: -8px; }
+.me-photo { display: grid; justify-items: center; gap: 12px; }
+.me-photo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.me-pick { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--nxt-inset); color: var(--nxt-text); font: inherit; font-weight: 600; cursor: pointer; }
+.me-pick:focus-within, .me-pick:focus-visible { outline: 2px solid var(--nxt-accent); outline-offset: 2px; }
 
 .ios-brand-badge {
     display: inline-flex;
@@ -1445,6 +1499,7 @@ html, body {
     padding: 4px 16px calc(28px + env(safe-area-inset-bottom, 0px));
     text-align: center;
 }
+.settings-footer .nxt-caption { display: block; margin-top: 6px; }
 
 /* Short phones: the whole card above the bar without scrolling. */
 @media (max-height: 740px) {

@@ -1,0 +1,46 @@
+@implements IDisposable
+@inject UsageService Usage
+
+@* What the ring at the top opens: listening time, time in the app, and each station's part. *@
+<div class="usage-panel">
+    <h2>استماعك</h2>
+    <NxtSegmented TValue="int" Label="المدة" Value="days" ValueChanged="d => days = d" Options="Ranges" />
+    <div class="nxt-stat-grid">
+        <NxtStatTile Label="استمعت" Value="@DurationText.Of(time.Heard)" IsText="true" />
+        <NxtStatTile Label="استخدمت التطبيق" Value="@DurationText.Of(time.App)" IsText="true" />
+    </div>
+    @if (time.Heard > 0)
+    {
+        <ul class="usage-stations">
+            @foreach (var (st, seconds) in Heard)
+            {
+                <li @key="st.Id">
+                    <img src="@st.Logo" alt="" />
+                    <div>
+                        <p><strong>@st.Name</strong><span>@DurationText.Of(seconds)</span></p>
+                        <div class="usage-bar" aria-hidden="true"><i style="width:@Percent(seconds)%;--tint:@st.Tint"></i></div>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="usage-note">شغّل محطة وسيظهر هنا وقت استماعك لكل محطة.</p>
+    }
+    <p class="usage-note">الدائرة الكاملة تعني ساعة استماع اليوم. تُحفظ الأرقام على جهازك فقط.</p>
+</div>
+
+@code {
+    private static readonly IReadOnlyList<(int, string)> Ranges = [(1, "اليوم"), (7, "7 أيام"), (0, "الكل")];
+    private int days = 1;
+
+    private UsageTime time => Usage.Log.Sum(UsageService.Today, days == 0 ? null : days);
+    private IEnumerable<(RadioStation Station, double Seconds)> Heard =>
+        RadioStations.All.Select(st => (st, time.Stations.GetValueOrDefault(st.Id))).Where(x => x.Item2 > 0).OrderByDescending(x => x.Item2);
+    private int Percent(double seconds) => (int)Math.Clamp(Math.Round(seconds / time.Heard * 100), 2, 100);
+
+    protected override void OnInitialized() => Usage.Changed += Refresh;
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Usage.Changed -= Refresh;
+}

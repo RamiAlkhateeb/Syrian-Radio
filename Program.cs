@@ -20,4 +20,7 @@ builder.Services.AddNxtUi(o =>
 // Without a Gemini key the assistant still works, from a hand-picked song list (no network, no cost).
 builder.Services.AddScoped<IAiFallback, DemoAssistant>();
 
+builder.Services.AddScoped<UsageService>();
+builder.Services.AddScoped<ProfileService>();
+
 await builder.Build().RunAsync();

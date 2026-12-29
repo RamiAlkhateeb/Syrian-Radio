@@ -1,0 +1,20 @@
+@* The About card: who made the app. *@
+<NxtCard CssClass="nxt-settings-card">
+    <div class="developer">
+        <img src="img/developer.png" alt="" />
+        <div>
+            <h2>المطوّر</h2>
+            <strong>رامي الخطيب</strong>
+            <p>مهندس برمجيات أول، ثماني سنوات في بناء أنظمة المؤسسات بين سوريا والإمارات وألمانيا.</p>
+        </div>
+    </div>
+    <div class="developer-links">
+        <NxtMenuItem Text="الموقع" Href="https://ramialkhateeb.github.io/" Icon="@Shape("globe")" End="@Shape("external-link")" />
+        <NxtMenuItem Text="LinkedIn" Href="https://linkedin.com/in/rami13alkhateeb" Icon="@Shape("user")" End="@Shape("external-link")" />
+        <NxtMenuItem Text="GitHub" Href="https://github.com/ramialkhateeb" Icon="@Shape("network")" End="@Shape("external-link")" />
+    </div>
+</NxtCard>
+
+@code {
+    private static RenderFragment Shape(string name) => @<NxtIcon Name="@name" />;
+}

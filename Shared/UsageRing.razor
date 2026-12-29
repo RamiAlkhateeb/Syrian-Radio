@@ -1,0 +1,31 @@
+@* Today's listening as a clock face: the whole circle is one hour, and each station has its own colour.
+   After more than an hour the circle is full and shows the stations' shares. *@
+<svg class="usage-ring" viewBox="0 0 34 34" aria-hidden="true">
+    <circle class="usage-ring-track" cx="17" cy="17" r="14" />
+    @foreach (var (tint, length, start) in Arcs())
+    {
+        <circle cx="17" cy="17" r="14" style="--tint:@tint" stroke-dasharray="@F(length) @F(Around)" stroke-dashoffset="@F(-start)" />
+    }
+</svg>
+
+@code {
+    private const double Around = 2 * Math.PI * 14;
+    private const double FullCircle = 60 * 60;
+
+    [Parameter, EditorRequired] public UsageTime Time { get; set; } = new();
+
+    private IEnumerable<(string Tint, double Length, double Start)> Arcs()
+    {
+        var whole = Math.Max(FullCircle, Time.Heard);
+        var at = 0.0;
+        foreach (var st in RadioStations.All)
+        {
+            var length = Time.Stations.GetValueOrDefault(st.Id) / whole * Around;
+            if (length <= 0) continue;
+            yield return (st.Tint, length, at);
+            at += length;
+        }
+    }
+
+    private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}

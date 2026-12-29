@@ -1,7 +1,17 @@
 @inherits LayoutComponentBase
+@inject UsageService Usage
 
 <div class="page">
     @Body
 </div>
 <NxtToastHost />
 <NxtVersionBanner />
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await Usage.StartAsync(); }
+        catch (JSException ex) { Console.WriteLine("Usage is not measured: " + ex.Message); }
+    }
+}

@@ -2,12 +2,17 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject LocalStore Store
+@inject UsageService Usage
+@inject ProfileService Profile
 
 <PageTitle>راديو سوريا - البث المباشر</PageTitle>
 
 <main class="ios-radio-screen" lang="ar" dir="rtl">
     <div class="ios-radio-container">
+        <!-- As in the family apps: your picture opens the menu, and the ring on the other side how much you listened. -->
         <header class="ios-radio-top">
+            <NxtProfileButton id="profile-button" Label="القائمة" Open="showMenu" Src="@Profile.Photo" Name="@Profile.Name" OnClick="() => showMenu = true" />
+            <div class="ios-radio-top-middle">
             <div class="ios-brand-badge">
                 <span class="ios-live-indicator @(IsOnAir ? "active" : "")"></span>
                 <span>راديو سوريا</span>
@@ -24,6 +29,11 @@
             {
                 <span class="ios-status-pill @statusClass">@statusText</span>
             }
+            </div>
+            <button type="button" id="usage-button" class="usage-button" aria-haspopup="dialog" aria-expanded="@(showUsage ? "true" : "false")"
+                    aria-label="@($"استماعك اليوم: {DurationText.Of(HeardToday.Heard)}")" @onclick="() => showUsage = true">
+                <UsageRing Time="HeardToday" />
+            </button>
         </header>
 
         @if (isOffline)
@@ -69,7 +79,6 @@
         </section>
 
         <nav class="ios-toolbar" aria-label="أدوات الراديو">
-            <NxtIconButton Href="settings" Label="الإعدادات"><NxtIcon Name="settings" /></NxtIconButton>
             <NxtIconButton OnClick="ToggleCurrentFavorite" Disabled="CurrentStation is null" CssClass="@(IsFavorite ? "is-fav" : "")"
                            Label="@(IsFavorite ? $"إزالة {DisplayName} من المفضلة" : $"إضافة {DisplayName} إلى المفضلة")">
                 <NxtIcon Name="star" CssClass="@(IsFavorite ? "is-filled" : "")" />
@@ -119,12 +128,27 @@
     </div>
 
     <!-- The player bar. Media controls are not mirrored in RTL: previous on the left, next on the right. -->
-    <NxtBottomNav Tabs="PlayerBar" Label="التحكم بالبث" role="group" dir="ltr" Fade="true" CssClass="@(IsFailed ? "is-failed" : "")"
+    <NxtBottomNav Tabs="PlayerBar" Label="التحكم بالبث" role="group" dir="ltr" CssClass="@(IsFailed ? "is-failed" : "")"
                   ActionLabel="@PlayLabel" ActionIcon="PlayIcon" OnAction="PlayOrOpen" ActionOpensDialog="false" />
 
     <!-- Hidden audio element for in-page live playback -->
     <audio id="@audioElementId" preload="none"></audio>
 </main>
+
+<NxtPopover IsOpen="showMenu" AnchorId="profile-button" Label="القائمة" CssClass="is-menu" OnDismiss="() => showMenu = false">
+    @if (Profile.Name != "") { <p class="menu-name">@Profile.Name</p> }
+    <nav>
+        <NxtMenuItem Text="معلوماتي" Href="me" Icon="@MenuIcon("user")" />
+        <NxtMenuItem Text="الإعدادات" Href="settings" Icon="@MenuIcon("settings")" />
+        <NxtMenuItem Text="تثبيت التطبيق" Href="install" Icon="@MenuIcon("smartphone")" />
+        <hr />
+        <NxtMenuItem Text="عن المطوّر" Href="about" Icon="@MenuIcon("info")" />
+    </nav>
+</NxtPopover>
+
+<NxtPopover IsOpen="showUsage" AnchorId="usage-button" Label="استماعك" OnDismiss="() => showUsage = false">
+    <UsagePanel />
+</NxtPopover>
 
 @if (showStationsSheet)
 {
@@ -216,6 +240,9 @@
     private string statusText = "جاهز";
 
     private bool showStationsSheet;
+    private bool showMenu, showUsage;
+    private UsageTime HeardToday => Usage.Log.Sum(UsageService.Today, 1);
+    private static RenderFragment MenuIcon(string name) => @<NxtIcon Name="@name" />;
 
     // "Now playing" from the stream proxy worker, polled while a supported station plays.
     private sealed record NowPlayingInfo(string Title, string? Artwork);
@@ -229,6 +256,14 @@
     // iOS Onboarding
     private IJSObjectReference? onboardingModule;
     private bool showIosOnboarding;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Usage.Changed += OnUsageChanged;
+        await Profile.LoadAsync();
+    }
+
+    private void OnUsageChanged() => InvokeAsync(StateHasChanged);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -599,6 +634,7 @@
     // Poll the current station's title while it plays; stop (and forget it) on pause, error or station change.
     private void UpdateNowPlayingPolling()
     {
+        Usage.Listen(IsOnAir ? CurrentStation!.Id : null);
         var want = isPlaying && CurrentStation is { IsLiveStream: true, HasNowPlaying: true } st ? st.Id : null;
         if (want == nowPlayingFor) return;
 
@@ -689,6 +725,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        Usage.Changed -= OnUsageChanged;
+        Usage.Listen(null);
         toastTimer?.Dispose();
         sleepTimer?.Dispose();
         nowPlayingTimer?.Dispose();
