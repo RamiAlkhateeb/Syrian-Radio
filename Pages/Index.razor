@@ -59,13 +59,13 @@
         </section>
 
         <nav class="ios-toolbar" aria-label="أدوات الراديو">
-            <a href="settings" class="ios-tool-btn" title="الإعدادات" aria-label="الإعدادات"><NxtIcon Name="settings" /></a>
-            <button type="button" class="ios-tool-btn" @onclick="ToggleStationsSheet" title="قائمة المحطات" aria-label="قائمة المحطات"><NxtIcon Name="star" /></button>
-            <a href="ai" class="ios-tool-btn" title="المساعد الذكي" aria-label="المساعد الذكي"><NxtIcon Name="sparkles" /></a>
-            <button type="button" class="ios-tool-btn" @onclick="OnShareClicked" title="مشاركة التطبيق" aria-label="مشاركة التطبيق"><NxtIcon Name="share" /></button>
+            <NxtIconButton Href="settings" Label="الإعدادات"><NxtIcon Name="settings" /></NxtIconButton>
+            <NxtIconButton OnClick="ToggleStationsSheet" Label="قائمة المحطات"><NxtIcon Name="star" /></NxtIconButton>
+            <NxtIconButton Href="ai" Label="المساعد الذكي"><NxtIcon Name="sparkles" /></NxtIconButton>
+            <NxtIconButton OnClick="OnShareClicked" Label="مشاركة التطبيق"><NxtIcon Name="share" /></NxtIconButton>
             @if (CurrentStation is { } site && !string.IsNullOrEmpty(site.Href))
             {
-                <a href="@site.Href" target="_blank" rel="noopener noreferrer" class="ios-tool-btn" title="زيارة موقع @site.Name" aria-label="زيارة موقع @site.Name"><NxtIcon Name="globe" /></a>
+                <NxtIconButton Href="@site.Href" target="_blank" rel="noopener noreferrer" Label="@($"زيارة موقع {site.Name}")"><NxtIcon Name="globe" /></NxtIconButton>
             }
         </nav>
 

@@ -1,52 +1,41 @@
 @* The "محطات الراديو" bottom sheet on the home page: favourites first, the current station highlighted. *@
 
-<!-- Bottom Sheet: Stations Drawer -->
-<div class="ios-sheet-backdrop" @onclick="OnClose" role="presentation">
-    <section class="ios-stations-sheet" role="dialog" aria-modal="true" aria-labelledby="stations-sheet-title" @onclick:stopPropagation>
-        <header class="ios-sheet-header">
-            <div class="ios-sheet-grabber"></div>
-            <div class="ios-sheet-title-row">
-                <h2 id="stations-sheet-title">محطات الراديو</h2>
-                <button type="button" class="ios-sheet-close" @onclick="OnClose" aria-label="إغلاق"><NxtIcon Name="x" /></button>
-            </div>
-        </header>
+<NxtBottomSheet IsOpen="true" Title="محطات الراديو" CloseLabel="إغلاق" Focus="" OnDismiss="OnClose">
+    <div class="ios-stations-list">
+        @foreach (var i in Order)
+        {
+            var idx = i;
+            var st = Stations[idx];
+            var isCurrent = idx == CurrentIndex;
+            var isFav = Favorites.Contains(st.Id);
 
-        <div class="ios-stations-list">
-            @foreach (var i in Order)
-            {
-                var idx = i;
-                var st = Stations[idx];
-                var isCurrent = idx == CurrentIndex;
-                var isFav = Favorites.Contains(st.Id);
-
-                <div class="ios-station-item @(isCurrent ? "active" : "")">
-                    <button type="button" class="ios-station-item-main" @onclick="() => OnSelect.InvokeAsync(idx)" aria-current="@(isCurrent ? "true" : null)">
-                        <img src="@st.Logo" alt="" class="ios-station-item-logo" />
-                        <span class="ios-station-item-info">
-                            <span class="ios-station-item-title-row">
-                                <strong class="ios-station-item-name">@st.Name</strong>
-                                <span class="ios-station-item-badge">@st.Dial</span>
-                            </span>
-                            <span class="ios-station-item-desc">@(isCurrent && NowPlayingTitle is not null ? NowPlayingTitle : st.Description)</span>
+            <div class="ios-station-item @(isCurrent ? "active" : "")">
+                <button type="button" class="ios-station-item-main" @onclick="() => OnSelect.InvokeAsync(idx)" aria-current="@(isCurrent ? "true" : null)">
+                    <img src="@st.Logo" alt="" class="ios-station-item-logo" />
+                    <span class="ios-station-item-info">
+                        <span class="ios-station-item-title-row">
+                            <strong class="ios-station-item-name">@st.Name</strong>
+                            <span class="ios-station-item-badge">@st.Dial</span>
                         </span>
-                        @if (st.IsLiveStream)
-                        {
-                            <span class="ios-item-btn live"><NxtIcon Name="play" CssClass="is-filled" /><span class="ios-item-btn-text">استمع</span></span>
-                        }
-                        else
-                        {
-                            <span class="ios-item-btn external"><span class="ios-item-btn-text">الموقع</span><NxtIcon Name="external-link" /></span>
-                        }
-                    </button>
-                    <button type="button" class="ios-fav-btn @(isFav ? "on" : "")" @onclick="() => OnToggleFavorite.InvokeAsync(st.Id)"
-                            aria-label="@(isFav ? $"إزالة {st.Name} من المفضلة" : $"إضافة {st.Name} إلى المفضلة")" aria-pressed="@(isFav ? "true" : "false")">
-                        <NxtIcon Name="star" CssClass="@(isFav ? "is-filled" : "")" />
-                    </button>
-                </div>
-            }
-        </div>
-    </section>
-</div>
+                        <span class="ios-station-item-desc">@(isCurrent && NowPlayingTitle is not null ? NowPlayingTitle : st.Description)</span>
+                    </span>
+                    @if (st.IsLiveStream)
+                    {
+                        <span class="ios-item-btn live"><NxtIcon Name="play" CssClass="is-filled" /><span class="ios-item-btn-text">استمع</span></span>
+                    }
+                    else
+                    {
+                        <span class="ios-item-btn external"><span class="ios-item-btn-text">الموقع</span><NxtIcon Name="external-link" /></span>
+                    }
+                </button>
+                <button type="button" class="ios-fav-btn @(isFav ? "on" : "")" @onclick="() => OnToggleFavorite.InvokeAsync(st.Id)"
+                        aria-label="@(isFav ? $"إزالة {st.Name} من المفضلة" : $"إضافة {st.Name} إلى المفضلة")" aria-pressed="@(isFav ? "true" : "false")">
+                    <NxtIcon Name="star" CssClass="@(isFav ? "is-filled" : "")" />
+                </button>
+            </div>
+        }
+    </div>
+</NxtBottomSheet>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<RadioStation> Stations { get; set; } = [];
