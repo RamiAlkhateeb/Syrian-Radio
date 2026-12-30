@@ -1,0 +1,42 @@
+@implements IDisposable
+@inject RadioPlayer Player
+@inject NavigationManager Nav
+
+@* In the layout, so the radio goes on from page to page: its audio element, and a small player on every page but Home. *@
+<audio id="@RadioPlayer.AudioId" preload="none"></audio>
+@if (!IsHome && Player.WasPlayed && Player.IsLiveStream)
+{
+    <section class="mini-player" aria-label="الراديو" dir="rtl">
+        <a href="" class="mini-player-station">
+            <span class="mini-player-logo">@if (Player.Station is { } st) { <img src="@st.Logo" alt="" /> } else { <NxtIcon Name="radio" /> }</span>
+            <span class="mini-player-text">
+                <strong>@(Player.Station?.Name ?? "بين المحطات")</strong>
+                <small>@(Player.NowPlaying?.Title ?? Player.StatusText)</small>
+            </span>
+        </a>
+        <button type="button" class="mini-player-button" aria-label="@(Player.IsPlaying ? "إيقاف مؤقت" : Player.IsFailed ? "إعادة المحاولة" : "تشغيل")" @onclick="Player.ToggleAsync">
+            <NxtIcon Name="@(Player.IsPlaying ? "pause" : Player.IsFailed ? "refresh" : "play")" CssClass="@(Player.IsFailed ? "" : "is-filled")" />
+        </button>
+    </section>
+}
+
+@code {
+    private bool IsHome => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/') == "";
+
+    protected override void OnInitialized()
+    {
+        Player.Changed += Refresh;
+        Nav.LocationChanged += OnMoved;
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? Player.StartAsync() : Task.CompletedTask;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    private void OnMoved(object? sender, LocationChangedEventArgs e) => Refresh();
+
+    public void Dispose()
+    {
+        Player.Changed -= Refresh;
+        Nav.LocationChanged -= OnMoved;
+    }
+}

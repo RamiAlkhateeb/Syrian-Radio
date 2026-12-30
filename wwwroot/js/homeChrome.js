@@ -1,4 +1,4 @@
-// Home page: online/offline status and installed-app shortcut launches.
+// Online/offline status and installed-app shortcut launches, for RadioPlayer.
 
 let cleanups = [];
 
@@ -14,9 +14,9 @@ export function init(dotNet) {
     });
     if (!navigator.onLine) report();
 
-    // A shortcut opened while Home is on screen: tune in place (js/launch.js handles the other pages).
-    window.stationLaunch.onHome = (station) => dotNet.invokeMethodAsync("LaunchStation", station).catch(() => {});
-    cleanups.push(() => { window.stationLaunch.onHome = null; });
+    // A shortcut opened while the app runs: tune in place, so the radio isn't interrupted.
+    window.stationLaunch.onLaunch = (station) => dotNet.invokeMethodAsync("LaunchStation", station).catch(() => {});
+    cleanups.push(() => { window.stationLaunch.onLaunch = null; });
 }
 
 export function dispose() {

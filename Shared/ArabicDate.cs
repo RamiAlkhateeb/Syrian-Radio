@@ -9,4 +9,12 @@ public static class ArabicDate
 
     public static string Weekday(DateOnly date) => Days[(int)date.DayOfWeek];
     public static string DayAndMonth(DateOnly date) => $"{date.Day} {Months[date.Month - 1]}";
+
+    /// <summary>"اليوم 14:05", "أمس 14:05", "28 كانون الأول".</summary>
+    public static string When(DateTime at, DateTime now) => (now.Date - at.Date).Days switch
+    {
+        0 => $"اليوم {at:HH:mm}",
+        1 => $"أمس {at:HH:mm}",
+        _ => DayAndMonth(DateOnly.FromDateTime(at))
+    };
 }

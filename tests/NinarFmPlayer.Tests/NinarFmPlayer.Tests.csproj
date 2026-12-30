@@ -13,6 +13,7 @@
     <Compile Include="..\..\Shared\DemoAssistant.cs" Link="App\DemoAssistant.cs" />
     <Compile Include="..\..\Shared\SleepTimerText.cs" Link="App\SleepTimerText.cs" />
     <Compile Include="..\..\Shared\UsageLog.cs" Link="App\UsageLog.cs" />
+    <Compile Include="..\..\Shared\SongLog.cs" Link="App\SongLog.cs" />
     <Compile Include="..\..\Shared\ArabicDate.cs" Link="App\ArabicDate.cs" />
     <Compile Include="..\..\Shared\InstallOffer.cs" Link="App\InstallOffer.cs" />
   </ItemGroup>

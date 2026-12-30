@@ -315,6 +315,8 @@ let currentTunerFreq = 89.6;
 let cleanupTunerFn = null;
 
 export function initTuner(viewportId, trackId, dotNetHelper, minF, maxF, pxMhz) {
+    cleanupTunerFn?.();
+    cleanupTunerFn = null;
     tunerViewport = document.getElementById(viewportId);
     tunerTrack = document.getElementById(trackId);
     tunerDotNetRef = dotNetHelper;
@@ -429,25 +431,92 @@ export function watchEmbed(frameId, dotNetHelper, timeoutMs) {
     }, 50);
 }
 
-export function dispose() {
+// ----- Swiping the card: to the left the next station, to the right the previous one, like the buttons in the bar -----
+
+let cleanupSwipe = null;
+
+export function initSwipe(cardId, dotNetHelper) {
+    cleanupSwipe?.();
+    const card = document.getElementById(cardId);
+    const content = card?.querySelector(".ios-station-display");
+    if (!content) return;
+
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let start = null;   // where the finger went down; null while it isn't swiping
+    let moving = false;
+
+    const place = (x, seconds) => {
+        content.style.transition = seconds && !calm ? `transform ${seconds}s ease-out, opacity ${seconds}s ease-out` : "none";
+        content.style.transform = x && !calm ? `translateX(${x}px)` : "";
+        content.style.opacity = x && !calm ? String(1 - Math.min(Math.abs(x) / 160, .8)) : "";
+    };
+
+    // The dial and the volume have a sideways drag of their own. A mouse has the buttons.
+    const down = (e) => {
+        if (e.pointerType === "mouse" || !e.isPrimary || e.target.closest(".ios-tuner-section, input, iframe")) return;
+        start = { x: e.clientX, y: e.clientY, at: performance.now() };
+        moving = false;
+    };
+    const move = (e) => {
+        if (!start || !e.isPrimary) return;
+        const x = e.clientX - start.x, y = e.clientY - start.y;
+        if (!moving) {
+            if (Math.abs(y) > 10 && Math.abs(y) >= Math.abs(x)) { start = null; return; }
+            if (Math.abs(x) < 12) return;
+            moving = true;
+            card.setPointerCapture(e.pointerId);   // also keeps the button below from being tapped
+        }
+        place(x * .6);
+    };
+    const up = async (e) => {
+        if (!start || !e.isPrimary) return;
+        const x = e.clientX - start.x, quick = performance.now() - start.at < 250;
+        start = null;
+        if (!moving) return;
+        if (e.type === "pointercancel" || Math.abs(x) < (quick ? 30 : 70)) { place(0, .15); return; }
+
+        const side = Math.sign(x);
+        place(side * 160, .12);
+        await new Promise((r) => setTimeout(r, calm ? 0 : 120));
+        await dotNetHelper.invokeMethodAsync("Step", -side);
+        place(-side * 90);
+        content.getBoundingClientRect();   // draws it on the other side before it slides in
+        place(0, .2);
+    };
+
+    const types = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
+    for (const [type, listener] of Object.entries(types)) card.addEventListener(type, listener);
+    cleanupSwipe = () => {
+        for (const [type, listener] of Object.entries(types)) card.removeEventListener(type, listener);
+        cleanupSwipe = null;
+    };
+}
+
+/** Home was left. The radio goes on. */
+export function disposeHome() {
     clearTimeout(embedTimer);
-    clearTimeout(retryTimer);
-    wantPlaying = false;
-    clearSource();
-    stopStatic();
-    if (cleanupTunerFn) {
-        cleanupTunerFn();
-        cleanupTunerFn = null;
-    }
-    if (audioCtx) {
-        audioCtx.close();
-        audioCtx = null;
-        noise = null;
-    }
-    audioEl = null;
-    dotNetRef = null;
+    cleanupTunerFn?.();
+    cleanupTunerFn = null;
     tunerDotNetRef = null;
     tunerViewport = null;
     tunerTrack = null;
+    cleanupSwipe?.();
 }
 
+// The assistant's microphone would hear the radio, so it is silent while someone dictates.
+const Dictation = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Dictation) {
+    const begin = Dictation.prototype.start;
+    Dictation.prototype.start = function () {
+        if (audioEl) {
+            audioEl.muted = true;
+            this.addEventListener("end", () => { audioEl.muted = false; }, { once: true });
+        }
+        try {
+            return begin.call(this);
+        } catch (error) {
+            if (audioEl) audioEl.muted = false;
+            throw error;
+        }
+    };
+}

@@ -1,0 +1,5 @@
+@inject RadioPlayer Player
+
+<NxtSettingsSection Icon="radio" Title="صوت الراديو" Description="كما في الراديو القديم، يُسمع تشويش قصير بين محطة وأخرى.">
+    <NxtSwitch Label="تشويش بين المحطات" Value="Player.HasNoise" ValueChanged="Player.SetNoiseAsync" />
+</NxtSettingsSection>
