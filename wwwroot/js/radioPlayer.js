@@ -201,7 +201,7 @@ export function setVolume(value) {
     if (!audioEl) return;
     const boundedVolume = Math.min(1, Math.max(0, value));
     audioEl.volume = boundedVolume;
-    if (staticGain) {
+    if (staticGain && !staticIsBrief) {
         staticGain.gain.value = boundedVolume * 0.15;
     }
 }
@@ -242,22 +242,28 @@ function initWebAudio() {
     audioCtx = new AudioContext();
 }
 
+let noise = null;
 function getWhiteNoiseBuffer() {
+    if (noise) return noise;
     const bufferSize = audioCtx.sampleRate * 2; // 2 seconds
     const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
         data[i] = Math.random() * 2 - 1;
     }
-    return buffer;
+    return noise = buffer;
 }
+
+// Set while the noise is a short one that ends by itself.
+let staticIsBrief = false;
 
 export function playStatic(volumeLevel) {
     if (!audioCtx) initWebAudio();
     if (audioCtx.state === 'suspended') audioCtx.resume();
-    
-    if (staticNode) return; // already playing
-    
+
+    if (staticNode && !staticIsBrief) return; // already playing
+    stopStatic();
+
     const buffer = getWhiteNoiseBuffer();
     staticNode = audioCtx.createBufferSource();
     staticNode.buffer = buffer;
@@ -272,7 +278,22 @@ export function playStatic(volumeLevel) {
     staticNode.start();
 }
 
+/** The noise between two stations: `seconds` long, faded at its end. It starts anew with every change of station. */
+export function playStaticBriefly(volumeLevel, seconds) {
+    stopStatic();
+    playStatic(volumeLevel);
+    staticIsBrief = true;
+
+    const node = staticNode;
+    const end = audioCtx.currentTime + seconds;
+    staticGain.gain.setValueAtTime(staticGain.gain.value, end - 0.1);
+    staticGain.gain.linearRampToValueAtTime(0, end);
+    node.stop(end);
+    node.onended = () => { if (staticNode === node) stopStatic(); };
+}
+
 export function stopStatic() {
+    staticIsBrief = false;
     if (staticNode) {
         staticNode.stop();
         staticNode.disconnect();
@@ -421,6 +442,7 @@ export function dispose() {
     if (audioCtx) {
         audioCtx.close();
         audioCtx = null;
+        noise = null;
     }
     audioEl = null;
     dotNetRef = null;

@@ -1,0 +1,43 @@
+@inject InstallService Install
+
+@* Where to tap on an iPhone. The pictures and which steps apply come from NxtInstallGuide; the words are here. *@
+<NxtInstallGuide Place="@Install.Place" IsMirrored="Install.IsMirrored" Text="Say" FilmTimes="FilmTimes" />
+
+@code {
+    /// <summary>The second each step starts at in install/iphone.mp4.</summary>
+    private static readonly double[] FilmTimes = [0, 3.6, 7.2, 10.8];
+
+    private static readonly Dictionary<string, string> Words = new()
+    {
+        ["four"] = "أربع خطوات في {0}",
+        ["three"] = "ثلاث خطوات في {0}",
+        ["menu"] = "أضفه من قائمة المتصفح",
+        ["inapp"] = "افتح هذه الصفحة في Safari أولاً",
+        ["installed"] = "راديو سوريا على شاشتك الرئيسية",
+        ["video"] = "إضافة راديو سوريا إلى الشاشة الرئيسية في Safari",
+        ["play"] = "تشغيل الفيديو أو إيقافه",
+        ["step_lines"] = "اضغط *الخطوط* بجانب العنوان",
+        ["step_dots"] = "اضغط *النقاط الثلاث* بجانب العنوان",
+        ["step_share"] = "اضغط *مشاركة*",
+        ["step_share_bar"] = "اضغط *مشاركة* في الشريط أسفل الشاشة",
+        ["step_share_top"] = "اضغط *مشاركة* أعلى الشاشة",
+        ["step_share_address"] = "اضغط *مشاركة* بجانب العنوان",
+        ["step_share_menu"] = "افتح قائمة المتصفح واضغط *مشاركة*",
+        ["step_add"] = "انزل في القائمة واضغط *إضافة إلى الشاشة الرئيسية*",
+        ["step_confirm"] = "اضغط *إضافة*",
+        ["step_confirm_app"] = "اترك *فتح كتطبيق ويب* مفعّلاً واضغط *إضافة*",
+        ["step_app_menu"] = "افتح قائمة التطبيق الذي أنت فيه، وغالباً تكون *ثلاث نقاط*",
+        ["step_open_safari"] = "اختر *فتح في Safari* أو *فتح في المتصفح*",
+        ["step_again"] = "هناك، افتح القائمة من زر الملف الشخصي واختر *تثبيت التطبيق*",
+        ["tip_lines"] = "لا ترى الخطوط؟ اضغط «مشاركة» مباشرة. القائمة قصيرة؟ اضغط «عرض المزيد».",
+        ["tip_dots"] = "لا ترى النقاط الثلاث؟ اضغط «مشاركة» مباشرة.",
+        ["tip_edit"] = "ليست في القائمة؟ اضغط «تعديل الإجراءات» في آخرها.",
+        ["installed_text"] = "افتحه من أيقونته الخاصة.",
+        ["none_text"] = "افتح راديو سوريا في Safari لإضافته إلى الشاشة الرئيسية."
+    };
+
+    private static string Say(string name) => Words.GetValueOrDefault(name, "");
+
+    public static string Heading(string place) =>
+        NxtInstallGuide.Heading(place) is var (name, browser) && browser is null ? Say(name) : Say(name).Replace("{0}", browser);
+}

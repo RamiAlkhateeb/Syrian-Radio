@@ -22,5 +22,6 @@ builder.Services.AddScoped<IAiFallback, DemoAssistant>();
 
 builder.Services.AddScoped<UsageService>();
 builder.Services.AddScoped<ProfileService>();
+builder.Services.AddScoped<InstallService>();
 
 await builder.Build().RunAsync();

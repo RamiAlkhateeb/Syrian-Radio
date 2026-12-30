@@ -28,23 +28,25 @@
     <link rel="preload" href="fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="_content/Nxt.UI/nxt.css" />
-    <link rel="stylesheet" href="css/app.css?v=20261231" />
+    <link rel="stylesheet" href="css/app.css?v=20270101" />
     <script src="_content/Nxt.UI/nxt.js"></script>
     <script src="_content/Nxt.UI/nxt-overlay.js"></script>
+    <script src="_content/Nxt.UI/nxt-install.js"></script>
 </head>
 <body>
     <div id="app">
         <!-- Shown until Blazor starts: the home layout in skeleton form, with real download progress. -->
         <div class="boot" role="status" aria-live="polite" aria-label="جاري تحميل راديو سوريا">
             <div class="boot-progress" aria-hidden="true"><i></i></div>
-            <div class="boot-card">
-                <div class="boot-bar">
-                    <img src="img/logo.png?v=20261224" alt="" class="boot-logo" />
-                    <div>
-                        <div class="boot-title">راديو سوريا</div>
-                        <div class="boot-sub">جاري التحميل…</div>
-                    </div>
+            <div class="boot-bar">
+                <span class="boot-dot is-top" aria-hidden="true"></span>
+                <div>
+                    <div class="boot-title">راديو سوريا</div>
+                    <div class="boot-sub">جاري التحميل…</div>
                 </div>
+                <span class="boot-dot is-top" aria-hidden="true"></span>
+            </div>
+            <div class="boot-card">
                 <span class="boot-tile boot-station" aria-hidden="true"></span>
                 <div class="boot-lines boot-freq" aria-hidden="true"><i></i><i></i></div>
                 <div class="boot-row" aria-hidden="true"><span class="boot-dot is-sm"></span><span class="boot-dot is-sm"></span><span class="boot-dot is-sm"></span><span class="boot-dot is-sm"></span></div>

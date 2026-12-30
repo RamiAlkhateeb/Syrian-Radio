@@ -159,14 +159,14 @@ html, body {
     text-rendering: optimizeLegibility;
 }
 
-/* Boot screen (index.html): the home card as a skeleton until Blazor has started. */
+/* Boot screen (index.html): the home page as a skeleton until Blazor has started. */
 .boot {
     min-height: 100vh;
     min-height: 100dvh;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(var(--nxt-nav-gap) + var(--nxt-nav-h) + 18px);
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(var(--nxt-nav-gap) + var(--nxt-nav-h) + 18px);
 }
 
 .boot-progress {
@@ -194,25 +194,22 @@ html, body {
     flex-direction: column;
     align-items: center;
     gap: 22px;
-    padding: 24px 20px 28px;
-    border-radius: 36px;
+    margin-block: 20px auto;
+    padding: 18px 20px 20px;
+    border-radius: 32px;
     background: var(--nxt-card);
     box-shadow: 0 16px 48px rgba(0, 0, 0, .08), 0 0 0 1px rgba(0, 0, 0, .04);
 }
 
 .boot-bar {
-    align-self: stretch;
+    width: min(100%, 390px);
     display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: space-between;
+    text-align: center;
 }
 
-.boot-logo {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, .08);
-}
+.boot-dot.is-top { width: 44px; height: 44px; }
 
 .boot-title {
     font-size: 1.05rem;
@@ -241,7 +238,7 @@ html, body {
 .boot-freq i:nth-child(2) { width: 30%; height: 14px; }
 .boot-row { display: flex; align-items: center; justify-content: center; gap: 30px; }
 .boot-tile { display: block; border-radius: 14px; }
-.boot-station { width: 112px; height: 112px; border-radius: 28px; }
+.boot-station { width: 100px; height: 100px; border-radius: 26px; }
 .boot-player {
     position: fixed;
     inset: auto var(--nxt-nav-side) var(--nxt-nav-gap);
@@ -272,47 +269,6 @@ html, body {
 .back-link:hover,
 .back-link:focus-visible { color: var(--text); }
 
-/* First-visit hint (NxtDialog): a card at the bottom that stays until its button is used. */
-.ios-onboarding {
-    --nxt-dialog-backdrop: rgba(0, 0, 0, .56);
-    width: min(100% - 48px, 440px);
-    max-width: none;
-    margin-bottom: 24px;
-    padding: 28px 24px;
-    text-align: right;
-    background: #f8fafc;
-    color: #10281d;
-    border-radius: 22px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, .4);
-}
-
-.ios-onboarding-icon {
-    display: inline-grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    color: white;
-    background: var(--brand-red-dark);
-    border-radius: 50%;
-    font-size: 1.7rem;
-}
-
-.ios-onboarding h2 { font-size: 1.2rem; margin: 16px 0 8px; outline: none; }
-.ios-onboarding p { margin: 0; }
-.ios-onboarding ol { margin: 14px 0 22px; padding-right: 22px; line-height: 2; }
-
-.ios-onboarding-dismiss {
-    width: 100%;
-    padding: 12px 18px;
-    color: white;
-    background: var(--brand-red-dark);
-    border: 0;
-    border-radius: 10px;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 700;
-}
-
 @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.35; }
@@ -335,211 +291,15 @@ html, body {
     top: 0.5rem;
 }
 
-/* Install Guide Page Styles */
-.install-page {
-    min-height: 100vh;
-    min-height: 100dvh;
-    padding-top: calc(36px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
-    padding-left: calc(20px + env(safe-area-inset-left, 0px));
-    padding-right: calc(20px + env(safe-area-inset-right, 0px));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    max-width: 960px;
-    margin: 0 auto;
-}
-
-.install-header {
-    text-align: center;
-    margin-bottom: 24px;
-    width: 100%;
-}
-
-.install-header .back-link {
-    display: inline-block;
-    margin-bottom: 14px;
-    color: var(--brand-red-bright);
-    text-decoration: none;
-    font-weight: 700;
-}
-
-.install-title {
-    font-size: clamp(1.6rem, 4vw, 2.4rem);
-    margin: 0 0 10px;
-    color: var(--text);
-}
-
-.install-subtitle {
-    color: var(--text-dim);
-    font-size: 1rem;
-    max-width: 600px;
-    margin: 0 auto 20px;
-    line-height: 1.6;
-}
-
-/* iPhone or Android (NxtSegmented) */
-.install-tabs {
-    --nxt-segmented-bg: var(--nxt-border);
-    --nxt-segmented-radius: 14px;
-    --nxt-segmented-item-radius: 10px;
-    --nxt-segmented-item-pad: 9px 20px;
-    --nxt-segmented-h: 0;
-    --nxt-segmented-size: 0.95rem;
-    --nxt-segmented-ink: var(--text-dim);
-    --nxt-segmented-on: var(--nxt-card);
-    --nxt-segmented-ink-on: var(--text);
-    --nxt-segmented-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    display: inline-flex;
-    flex-wrap: nowrap;
-    margin: 0 auto;
-}
-
-.install-tabs label {
-    flex: 0 1 auto;
-    min-width: 0;
-    line-height: normal;
-    white-space: normal;
-}
-
-.install-tabs .nxt-icon { width: 18px; height: 18px; }
-
-.install-card {
-    width: min(100%, 640px);
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 24px;
-    padding: 28px 24px;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, .07);
-}
-
-@media (max-width: 600px) {
-    .install-card {
-        padding: 20px 14px;
-    }
-}
-
-/* The steps (NxtInstallCarousel) */
-.nxt-carousel { gap: 0; }
-
-.nxt-carousel-progress {
-    margin: 0 0 12px;
-    color: var(--text-dim);
-    font-size: .9rem;
-    font-weight: inherit;
-}
-
-.nxt-carousel-progress strong { color: var(--text); }
-
-.nxt-carousel-viewport { border: 1px solid var(--border); }
-
-.nxt-carousel-track { transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
-
-.nxt-carousel-copy {
-    display: block;
-    padding: 16px 16px 6px;
-}
-
-.nxt-carousel-copy .nxt-badge {
-    margin-bottom: 8px;
-    padding: 3px 12px;
-    border-radius: 12px;
-    background: rgba(var(--accent-rgb), .12);
-    color: var(--brand-red-bright);
-    font-size: .78rem;
-    font-weight: var(--fw-bold);
-}
-
-.nxt-carousel-copy h2 {
-    margin: 0 0 6px;
-    font-size: 1.25rem;
-    color: var(--text);
-}
-
-.nxt-carousel-copy p {
-    max-width: 520px;
-    margin-inline: auto;
-    color: var(--text-dim);
-    font-size: .95rem;
-    line-height: 1.6;
-}
-
-.nxt-carousel-img {
-    width: auto;
-    max-width: calc(100% - 24px);
-    max-height: min(52vh, 420px);
-    margin: 8px auto 14px;
-    border: 2px solid rgba(0, 0, 0, .06);
-    border-radius: 16px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, .14);
-    background: none;
-}
-
-.nxt-carousel-dots {
-    gap: 8px;
-    margin: 16px 0 4px;
-}
-
-.nxt-carousel-dots button {
-    width: 9px;
-    height: 9px;
-    transition: background .2s ease, transform .2s ease;
-}
-
-.nxt-carousel-dots .active {
-    width: 9px;
-    border-radius: 50%;
-    background: var(--brand-red-bright);
-    transform: scale(1.35);
-}
-
-.nxt-carousel-actions {
-    align-items: center;
-    margin-top: 18px;
-}
-
-.nxt-carousel-actions .nxt-button {
-    min-height: 46px;
-    gap: 6px;
-    padding: 0 6px;
-    border: 0;
-    border-radius: 12px;
-    background: var(--brand-red-bright);
-    box-shadow: 0 4px 14px rgba(var(--accent-rgb), .3);
-    color: white;
-    font-size: 1rem;
-    text-decoration: none;
-}
-
-.nxt-carousel-actions .nxt-icon { width: 17px; height: 17px; }
-
-.nxt-carousel-actions .nxt-button:hover {
-    background: var(--brand-red-bright);
-    filter: brightness(1.06);
-    transform: translateY(-1px);
-}
-
-.nxt-carousel-actions .nxt-button-secondary {
-    background: rgba(var(--accent-rgb), .1);
-    box-shadow: none;
-    color: var(--brand-red-bright);
-}
-
-.nxt-carousel-actions .nxt-button-secondary:hover {
-    background: rgba(var(--accent-rgb), .18);
-    filter: none;
-    transform: none;
-}
-
-@media (max-width: 600px) {
-    .nxt-carousel-img { max-height: 44vh; }
-}
-
 /* ==========================================================================
    Full player: station display, FM tuner, controls (styled for the dark tinted sheet below)
    ========================================================================== */
 
 .ios-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
     font-size: 0.72rem;
     font-weight: 700;
     padding: 3px 10px;
@@ -578,11 +338,11 @@ html, body {
 .ios-station-logo {
     display: grid;
     place-items: center;
-    width: 112px;
-    height: 112px;
-    margin-bottom: 16px;
-    padding: 9px;
-    border-radius: 28px;
+    width: 100px;
+    height: 100px;
+    margin-bottom: 12px;
+    padding: 8px;
+    border-radius: 26px;
     background: #fff;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .07), 0 8px 20px rgba(0, 0, 0, .1);
 }
@@ -980,6 +740,13 @@ html, body {
     --nxt-nav-ink: #c4c4ca;
 }
 
+/* The install offer (NxtOfferCard) and guide */
+.install-offer { width: min(100%, 390px); box-shadow: 0 0 0 1px var(--nxt-border); }
+.install-offer .nxt-button { min-height: 44px; }
+.install-card { width: auto; }
+.install-card h2 { margin: 0; font-size: 1.15rem; }
+.install-here p { margin: 0; }
+
 /* What floats above the page (messages) stays clear of the bar. */
 :root:has(.nxt-nav) { --nxt-bottom-nav-h: calc(var(--nxt-nav-h) + 14px); }
 
@@ -1035,10 +802,11 @@ html, body {
     min-height: 100vh;
     min-height: 100dvh;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+    gap: 20px;
     background-color: var(--bg);
-    padding: calc(16px + env(safe-area-inset-top, 0px))
+    padding: calc(12px + env(safe-area-inset-top, 0px))
              calc(16px + env(safe-area-inset-right, 0px))
              calc(var(--nxt-nav-gap) + var(--nxt-nav-h) + 18px)
              calc(16px + env(safe-area-inset-left, 0px));
@@ -1047,12 +815,12 @@ html, body {
 .ios-radio-container {
     width: min(100%, 390px);
     background: var(--nxt-card);
-    border-radius: 36px;
+    border-radius: 32px;
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-    padding: 24px 20px 28px;
+    padding: 18px 20px 20px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
     position: relative;
     overflow: hidden;
 }
@@ -1060,23 +828,22 @@ html, body {
 @media (max-width: 440px) {
     .ios-radio-container {
         border-radius: 28px;
-        padding: 20px 16px 24px;
+        padding: 16px 16px 18px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
     }
 }
 
-/* Top bar: Brand + Status */
+/* Top bar, above the card: profile, date, listening */
 .ios-radio-top {
+    width: min(100%, 390px);
     display: flex;
     align-items: center;
     justify-content: space-between;
 }
 
-.ios-radio-top-middle {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
+.ios-radio-date { display: grid; margin: 0; text-align: center; line-height: 1.35; }
+.ios-radio-date strong { font-size: 1.1rem; }
+.ios-radio-date span { font-size: .85rem; color: var(--nxt-text-2); }
 
 /* Your listening today, opposite the profile button */
 .usage-button {
@@ -1126,26 +893,12 @@ html, body {
 .me-pick { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--nxt-inset); color: var(--nxt-text); font: inherit; font-weight: 600; cursor: pointer; }
 .me-pick:focus-within, .me-pick:focus-visible { outline: 2px solid var(--nxt-accent); outline-offset: 2px; }
 
-.ios-brand-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 700;
-    font-size: 0.88rem;
-    color: var(--nxt-text-2);
-}
-
+/* In the status pill while the radio plays */
 .ios-live-indicator {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: var(--nxt-border);
-    transition: background 0.3s ease;
-}
-
-.ios-live-indicator.active {
     background: #34c759;
-    box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.25);
     animation: livePulse 1.8s infinite;
 }
 
@@ -1335,7 +1088,6 @@ html, body {
 }
 .ios-toast-wa-btn .nxt-icon { width: 15px; height: 15px; }
 .back-link .nxt-icon { width: 17px; height: 17px; }
-.ios-onboarding-icon .nxt-icon { width: 22px; height: 22px; }
 
 /* The line under the station name: an error, the song (from the stream proxy) or what the station is.
    It keeps the height of two lines, so the card does not jump. */
@@ -1432,7 +1184,6 @@ html, body {
     .boot-progress { top: env(titlebar-area-height, 0px); }
     .boot,
     .ios-radio-screen,
-    .install-page,
     .nxt-page { min-height: calc(100dvh - env(titlebar-area-height, 0px)); }
 }
 
@@ -1503,7 +1254,9 @@ html, body {
 
 /* Short phones: the whole card above the bar without scrolling. */
 @media (max-height: 740px) {
-    .ios-radio-container { gap: 12px; padding-block: 16px 18px; }
+    .ios-radio-screen { gap: 14px; }
+    .ios-radio-container { gap: 10px; padding-block: 12px 14px; }
+    .ios-status-pill { margin-bottom: 8px; }
     .ios-station-logo { width: 84px; height: 84px; margin-bottom: 10px; padding: 7px; border-radius: 22px; }
 }
 
