@@ -740,6 +740,52 @@ html, body {
     --nxt-nav-ink: #c4c4ca;
 }
 
+/* The small player on the other pages (PlayerHost) */
+.mini-player {
+    position: fixed;
+    z-index: 900;
+    inset: auto 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 420px;
+    height: 64px;
+    margin-inline: auto;
+    padding: 8px;
+    border-radius: 22px;
+    background: var(--nxt-nav-glass);
+    -webkit-backdrop-filter: var(--nxt-nav-filter);
+    backdrop-filter: var(--nxt-nav-filter);
+    box-shadow: var(--nxt-nav-shadow);
+}
+
+.mini-player-station { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.mini-player-logo { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 48px; height: 48px; padding: 4px; border-radius: 14px; background: #fff; color: #77777c; }
+.mini-player-logo img { max-width: 100%; max-height: 100%; border-radius: 10px; }
+.mini-player-text { min-width: 0; display: grid; line-height: 1.4; }
+.mini-player-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-player-text small { font-size: .82rem; color: var(--nxt-text-2); }
+.mini-player-button { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 16px; background: var(--nxt-accent); color: #fff; cursor: pointer; }
+.mini-player-button:active { transform: scale(.95); }
+.mini-player-button .nxt-icon { width: 24px; height: 24px; }
+:root:has(.mini-player) { --nxt-bottom-nav-h: 80px; }
+.page:has(~ .mini-player) { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+
+/* Songs heard */
+.song-list { margin: 0; padding: 0; list-style: none; }
+.song-list li { display: flex; align-items: center; gap: 6px; min-height: 60px; }
+.song-list li + li { border-top: 1px solid var(--nxt-border); }
+.song-list li > div { flex: 1; min-width: 0; display: grid; }
+.song-list strong { font-size: .95rem; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.song-list small { color: var(--nxt-text-2); }
+.song-link { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding-inline: 4px; color: var(--brand-red-bright); font-size: .88rem; font-weight: 600; text-decoration: none; }
+.song-link .nxt-icon { width: 15px; height: 15px; }
+
+/* Sideways the finger changes the station (initSwipe), up and down it scrolls. */
+.ios-radio-container { touch-action: pan-y; }
+.ios-now-playing { display: grid; justify-items: center; gap: 2px; color: inherit; text-decoration: none; }
+
 /* The install offer (NxtOfferCard) and guide */
 .install-offer { width: min(100%, 390px); box-shadow: 0 0 0 1px var(--nxt-border); }
 .install-offer .nxt-button { min-height: 44px; }

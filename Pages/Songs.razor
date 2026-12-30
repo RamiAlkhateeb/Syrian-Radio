@@ -1,0 +1,62 @@
+@page "/songs"
+@implements IDisposable
+@inject SongService Heard
+
+<PageTitle>أغانٍ سمعتها - راديو سوريا</PageTitle>
+
+<div class="nxt-page">
+    <NxtPageHeader Icon="headphones" Title="أغانٍ سمعتها" Subtitle="تُحفظ على هذا الجهاز فقط" BackHref="/" BackLabel="رجوع" />
+    <div class="nxt-settings-sections">
+        <NxtSegmented TValue="bool" Label="أي أغانٍ" Value="onlySaved" ValueChanged="v => onlySaved = v" Options="@([(false, "سمعتها"), (true, "المحفوظة")])" />
+        @if (Shown.Count == 0)
+        {
+            <NxtEmptyState Title="@(onlySaved ? "لا أغانٍ محفوظة بعد" : "لا أغانٍ بعد")"
+                           Message="@(onlySaved ? "اضغط النجمة بجانب أي أغنية لتبقى هنا." : $"شغّل {Named} وستظهر هنا أسماء الأغاني التي تُبث.")" />
+        }
+        else
+        {
+            <NxtCard CssClass="nxt-settings-card">
+                <ul class="song-list">
+                    @foreach (var song in Shown)
+                    {
+                        <li @key="(song.Station, song.Title)">
+                            <div><strong dir="auto">@song.Title</strong><small>@(RadioStations.Find(song.Station)?.Name) · @ArabicDate.When(song.At, DateTime.Now)</small></div>
+                            <button type="button" class="ios-fav-btn @(song.Saved ? "on" : "")" aria-pressed="@(song.Saved ? "true" : "false")" aria-label="@($"حفظ {song.Title}")"
+                                    @onclick="() => Heard.ToggleSavedAsync(song)"><NxtIcon Name="star" CssClass="@(song.Saved ? "is-filled" : "")" /></button>
+                            <a class="song-link" href="@song.YouTube" target="_blank" rel="noopener noreferrer" aria-label="@($"{song.Title} على يوتيوب")">يوتيوب <NxtIcon Name="external-link" /></a>
+                        </li>
+                    }
+                </ul>
+            </NxtCard>
+            @if (!onlySaved && Shown.Any(song => !song.Saved))
+            {
+                <button type="button" class="me-pick" @onclick="ClearAsync">@(sure ? "اضغط مرة أخرى للتأكيد" : "امسح القائمة وأبقِ المحفوظة")</button>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    // Only some stations say what they play.
+    private static readonly string Named = string.Join(" أو ", RadioStations.All.Where(st => st.HasNowPlaying).Select(st => st.Name));
+
+    private bool onlySaved, sure;
+
+    private List<HeardSong> Shown => Heard.Log.Songs.Where(song => song.Saved || !onlySaved).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Heard.Changed += Refresh;
+        await Heard.LoadAsync();
+    }
+
+    private async Task ClearAsync()
+    {
+        if (!sure) { sure = true; return; }
+        sure = false;
+        await Heard.ClearAsync();
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Heard.Changed -= Refresh;
+}

@@ -21,7 +21,7 @@ public sealed record RadioStation(
     string Tint = "#8c1d40",
     bool HasNowPlaying = false);
 
-/// <summary>The station list, shared by the player (Index) and the AI assistant.</summary>
+/// <summary>The station list, shared by the player and the AI assistant.</summary>
 public static class RadioStations
 {
     public static readonly IReadOnlyList<RadioStation> All =
@@ -115,6 +115,30 @@ public static class RadioStations
             Tint: "#0ba89f",
             HasNowPlaying: true)
     ];
+
+    /// <summary>Indexes into <see cref="All"/>, the favourites first.</summary>
+    public static IReadOnlyList<int> Order(IReadOnlySet<string> favorites) =>
+        [.. Enumerable.Range(0, All.Count).OrderBy(i => favorites.Contains(All[i].Id) ? 0 : 1)];
+
+    /// <summary>The one after (1) or before (-1) the current one in that order, around the ends. Between stations it starts at the edge.</summary>
+    public static int Step(IReadOnlyList<int> order, int? current, int step, Func<int, bool> allowed)
+    {
+        var at = current is { } now ? order.ToList().IndexOf(now) : step > 0 ? -1 : 0;
+        for (var tried = 0; tried < order.Count; tried++)
+        {
+            at = (at + step + order.Count) % order.Count;
+            if (allowed(order[at])) break;
+        }
+        return order[at];
+    }
+
+    /// <summary>The station heard at this frequency; null for none.</summary>
+    public static int? Near(double frequency)
+    {
+        for (var i = 0; i < All.Count; i++)
+            if (Math.Abs(All[i].Frequency - frequency) < 0.25) return i;
+        return null;
+    }
 
     public static RadioStation? Find(string? id) => All.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
 }

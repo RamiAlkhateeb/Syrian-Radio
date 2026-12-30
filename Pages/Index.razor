@@ -1,7 +1,7 @@
 @page "/"
 @implements IAsyncDisposable
 @inject IJSRuntime JS
-@inject LocalStore Store
+@inject RadioPlayer Player
 @inject UsageService Usage
 @inject ProfileService Profile
 @inject InstallService Install
@@ -19,8 +19,8 @@
         </button>
     </header>
 
-    <div class="ios-radio-container">
-        @if (isOffline)
+    <div class="ios-radio-container" id="@RadioPlayer.CardId">
+        @if (Player.IsOffline)
         {
             <div class="offline-banner" role="status">
                 <NxtIcon Name="cloud-off" />
@@ -29,21 +29,21 @@
         }
 
         <!-- Main Display: Logo, Frequency + Station Name -->
-        <section class="ios-station-display @(ShowEmbed ? "compact" : "")">
-            @if (!IsLiveStream)
+        <section class="ios-station-display @(Player.ShowsEmbed ? "compact" : "")">
+            @if (!Player.IsLiveStream)
             {
                 <span class="ios-status-pill external">محطة خارجية</span>
             }
-            else if (isOffline)
+            else if (Player.IsOffline)
             {
                 <span class="ios-status-pill error">غير متصل</span>
             }
             else
             {
-                <span class="ios-status-pill @statusClass">@if (IsOnAir) { <i class="ios-live-indicator"></i> }@statusText</span>
+                <span class="ios-status-pill @Player.Status">@if (Player.IsOnAir) { <i class="ios-live-indicator"></i> }@Player.StatusText</span>
             }
             <span class="ios-station-logo">
-                @if (CurrentStation is { } shown) { <img src="@shown.Logo" alt="" /> } else { <NxtIcon Name="radio" /> }
+                @if (Player.Station is { } shown) { <img src="@shown.Logo" alt="" /> } else { <NxtIcon Name="radio" /> }
             </span>
             <div class="ios-station-main">
                 <div class="ios-frequency-wrap" dir="ltr">
@@ -55,17 +55,19 @@
             </div>
 
             <!-- One line for whatever matters now: what went wrong, the song, or what this station is. -->
-            <div class="ios-station-line @(IsFailed ? "is-error" : "")" aria-live="polite">
-                @if (IsFailed)
+            <div class="ios-station-line @(Player.IsFailed ? "is-error" : "")" aria-live="polite">
+                @if (Player.IsFailed)
                 {
-                    <p>@(resumeWhenOnline ? "لا يوجد اتصال بالإنترنت. سيعود البث تلقائياً عند عودة الاتصال."
-                         : isOffline ? "لا يوجد اتصال بالإنترنت. أعد المحاولة عند عودة الاتصال."
-                         : $"تعذّر الاتصال بـ{CurrentStation!.Name}. اضغط زر إعادة المحاولة.")</p>
+                    <p>@(Player.ResumesWhenOnline ? "لا يوجد اتصال بالإنترنت. سيعود البث تلقائياً عند عودة الاتصال."
+                         : Player.IsOffline ? "لا يوجد اتصال بالإنترنت. أعد المحاولة عند عودة الاتصال."
+                         : $"تعذّر الاتصال بـ{Player.Station!.Name}. اضغط زر إعادة المحاولة.")</p>
                 }
-                else if (nowPlaying is not null)
+                else if (Player.NowPlaying is { } song)
                 {
-                    <p class="ios-now-playing-label"><NxtIcon Name="headphones" /> يُبث الآن</p>
-                    <p class="ios-now-playing-title">@nowPlaying.Title</p>
+                    <a class="ios-now-playing" href="songs">
+                        <span class="ios-now-playing-label"><NxtIcon Name="headphones" /> يُبث الآن</span>
+                        <span class="ios-now-playing-title">@song.Title</span>
+                    </a>
                 }
                 else
                 {
@@ -75,36 +77,36 @@
         </section>
 
         <nav class="ios-toolbar" aria-label="أدوات الراديو">
-            <NxtIconButton OnClick="ToggleCurrentFavorite" Disabled="CurrentStation is null" CssClass="@(IsFavorite ? "is-fav" : "")"
+            <NxtIconButton OnClick="ToggleCurrentFavorite" Disabled="Player.Station is null" CssClass="@(IsFavorite ? "is-fav" : "")"
                            Label="@(IsFavorite ? $"إزالة {DisplayName} من المفضلة" : $"إضافة {DisplayName} إلى المفضلة")">
                 <NxtIcon Name="star" CssClass="@(IsFavorite ? "is-filled" : "")" />
             </NxtIconButton>
             <NxtIconButton Href="ai" Label="المساعد الذكي"><NxtIcon Name="sparkles" /></NxtIconButton>
             <NxtIconButton OnClick="OnShareClicked" Label="مشاركة التطبيق"><NxtIcon Name="share" /></NxtIconButton>
-            @if (CurrentStation is { } site && !string.IsNullOrEmpty(site.Href))
+            @if (Player.Station is { } site && !string.IsNullOrEmpty(site.Href))
             {
                 <NxtIconButton Href="@site.Href" target="_blank" rel="noopener noreferrer" Label="@($"زيارة موقع {site.Name}")"><NxtIcon Name="globe" /></NxtIconButton>
             }
         </nav>
 
-        <TunerScale Stations="Stations" Frequency="currentFrequency" Hidden="ShowEmbed" OnAir="IsOnAir"
-                    OnTuneToMhz="TuneToMhz" OnSliderInput="OnSliderInput" />
+        <TunerScale Stations="RadioPlayer.Stations" Frequency="Player.Frequency" Hidden="Player.ShowsEmbed" OnAir="Player.IsOnAir"
+                    OnTuneToMhz="mhz => Player.TuneAsync(mhz)" OnSliderInput="OnSliderInput" />
 
-        @if (ShowEmbed)
+        @if (Player.ShowsEmbed)
         {
             <!-- External station: its own page sits where the tuner roller is -->
-            <section class="ios-embed-section" aria-label="موقع @CurrentStation!.Name">
-                <iframe @key="CurrentStation.Id" id="@embedFrameId" class="ios-embed-frame" src="@CurrentStation.EmbedUrl" title="@CurrentStation.Name"
+            <section class="ios-embed-section" aria-label="موقع @Player.Station!.Name">
+                <iframe @key="Player.Station.Id" id="@RadioPlayer.EmbedId" class="ios-embed-frame" src="@Player.Station.EmbedUrl" title="@Player.Station.Name"
                         loading="lazy" referrerpolicy="no-referrer"
                         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
-                @if (embedFailed)
+                @if (Player.EmbedFailed)
                 {
                     <div class="ios-embed-fallback">
-                        <img src="@CurrentStation.Logo" alt="" class="ios-embed-fallback-logo" />
-                        <p>تعذّر عرض موقع @CurrentStation.Name هنا.</p>
+                        <img src="@Player.Station.Logo" alt="" class="ios-embed-fallback-logo" />
+                        <p>تعذّر عرض موقع @Player.Station.Name هنا.</p>
                     </div>
                 }
-                <a class="ios-embed-open" href="@CurrentStation.Href" target="_blank" rel="noopener noreferrer">فتح الموقع في صفحة جديدة <NxtIcon Name="external-link" /></a>
+                <a class="ios-embed-open" href="@Player.Station.Href" target="_blank" rel="noopener noreferrer">فتح الموقع في صفحة جديدة <NxtIcon Name="external-link" /></a>
             </section>
         }
 
@@ -115,7 +117,7 @@
                        class="ios-volume-slider"
                        min="0"
                        max="100"
-                       value="@volume"
+                       value="@Player.Volume"
                        aria-label="مستوى الصوت"
                        @oninput="OnVolumeChanged" />
                 <span class="ios-vol-icon max"><NxtIcon Name="volume-2" /></span>
@@ -135,17 +137,15 @@
     }
 
     <!-- The player bar. Media controls are not mirrored in RTL: previous on the left, next on the right. -->
-    <NxtBottomNav Tabs="PlayerBar" Label="التحكم بالبث" role="group" dir="ltr" CssClass="@(IsFailed ? "is-failed" : "")"
+    <NxtBottomNav Tabs="PlayerBar" Label="التحكم بالبث" role="group" dir="ltr" CssClass="@(Player.IsFailed ? "is-failed" : "")"
                   ActionLabel="@PlayLabel" ActionIcon="PlayIcon" OnAction="PlayOrOpen" ActionOpensDialog="false" />
-
-    <!-- Hidden audio element for in-page live playback -->
-    <audio id="@audioElementId" preload="none"></audio>
 </main>
 
 <NxtPopover IsOpen="showMenu" AnchorId="profile-button" Label="القائمة" CssClass="is-menu" OnDismiss="() => showMenu = false">
     @if (Profile.Name != "") { <p class="menu-name">@Profile.Name</p> }
     <nav>
         <NxtMenuItem Text="معلوماتي" Href="me" Icon="@MenuIcon("user")" />
+        <NxtMenuItem Text="أغانٍ سمعتها" Href="songs" Icon="@MenuIcon("headphones")" />
         <NxtMenuItem Text="الإعدادات" Href="settings" Icon="@MenuIcon("settings")" />
         <NxtMenuItem Text="تثبيت التطبيق" Href="install" Icon="@MenuIcon("smartphone")" />
         <hr />
@@ -159,8 +159,8 @@
 
 @if (showStationsSheet)
 {
-    <StationsSheet Stations="Stations" Order="SheetOrder" CurrentIndex="currentIndex" Favorites="favorites" NowPlayingTitle="@nowPlaying?.Title"
-                   OnClose="ToggleStationsSheet" OnSelect="SelectStationFromSheet" OnToggleFavorite="ToggleFavorite" />
+    <StationsSheet Stations="RadioPlayer.Stations" Order="Player.Order" CurrentIndex="Player.CurrentIndex" Favorites="Player.Favorites" NowPlayingTitle="@Player.NowPlaying?.Title"
+                   OnClose="ToggleStationsSheet" OnSelect="PlayFromSheet" OnToggleFavorite="Player.ToggleFavoriteAsync" />
 }
 
 @if (!string.IsNullOrEmpty(shareToastMessage))
@@ -168,7 +168,6 @@
     <ShareToast Message="@shareToastMessage" WhatsappUrl="@whatsappShareUrl" />
 }
 
-@* A sheet, not the /install page: leaving Home would stop the radio. *@
 @if (showInstall)
 {
     <NxtBottomSheet IsOpen="true" Title="@InstallSteps.Heading(Install.Place)" CloseLabel="إغلاق" Focus="" OnDismiss="() => showInstall = false">
@@ -177,538 +176,95 @@
 }
 
 @code {
-    private static IReadOnlyList<RadioStation> Stations => RadioStations.All;
-    private const string VolumeKey = "nxt.radio.volume";
-
-    /// <summary>Set by the AI assistant ("/?station=rozana"): tune to that station on load.</summary>
-    [SupplyParameterFromQuery(Name = "station")] public string? StationId { get; set; }
-
-    private bool ShowEmbed => CurrentStation is { EmbedUrl: not null } st && (!st.IsLiveStream || nativeFailed.Contains(st.Id));
-    private readonly HashSet<string> nativeFailed = [];
-    private const string StationKey = "nxt.radio.station";
-    private const string FavoritesKey = "nxt.radio.favorites";
-    private HashSet<string> favorites = [];
-    // The chosen length (0 = off) and when it runs out; the bar shows the time left.
-    private int sleepMinutes;
-    private DateTime sleepEndsAt;
-    private System.Threading.Timer? sleepTimer;
-    private string SleepLeft => SleepTimerText.Minutes(sleepEndsAt - DateTime.UtcNow);
-    private IEnumerable<int> SheetOrder => Enumerable.Range(0, Stations.Count).OrderBy(i => favorites.Contains(Stations[i].Id) ? 0 : 1);
-    private readonly string embedFrameId = "syrian-radio-embed";
-    private bool embedFailed;
-
-    private double currentFrequency = 89.6;
-    private int? currentIndex = 0;
-    private RadioStation? CurrentStation => currentIndex.HasValue ? Stations[currentIndex.Value] : null;
-
-    private string DisplayName => CurrentStation?.Name ?? "تشويش";
-    private string DisplayFrequency => CurrentStation?.DialFrequency ?? currentFrequency.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
-    private string DisplayUnit => CurrentStation?.DialUnit ?? "FM";
-    private string StationLine => CurrentStation switch
-    {
-        null => isPlaying ? "صوت التشويش يعمل الآن" : "ابحث عن محطة أو استمع لصوت التشويش",
-        { IsLiveStream: true } st => st.Description,
-        { EmbedUrl: null } st => $"اضغط للفتح على الموقع الرسمي لـ {st.Name}",
-        var st => $"استمع من صفحة {st.Name} أدناه"
-    };
-    private bool IsLiveStream => CurrentStation?.IsLiveStream ?? true;
-    // statusClass follows the audio element's own events, so this tracks real playback, not the tap.
-    private bool IsOnAir => isPlaying && CurrentStation is { IsLiveStream: true } && statusClass == "live";
-    // The current live stream gave up after its retries (or the network went away); tapping play retries.
-    private bool IsFailed => !isPlaying && CurrentStation is { IsLiveStream: true } && statusClass == "error";
-    private bool IsFavorite => CurrentStation is { } st && favorites.Contains(st.Id);
-
-    private string PlayLabel => !IsLiveStream ? $"فتح البث الرسمي لـ {DisplayName}" : isPlaying ? "إيقاف مؤقت" : IsFailed ? "إعادة المحاولة" : "تشغيل";
-    private RenderFragment PlayIcon => !IsLiveStream ? @<NxtIcon Name="external-link" />
-        : IsFailed ? @<NxtIcon Name="refresh" />
-        : @<NxtIcon Name="@(isPlaying ? "pause" : "play")" CssClass="is-filled" />;
-
-    private IReadOnlyList<NxtNavTab> PlayerBar =>
-    [
-        new("sleep", sleepMinutes > 0 ? SleepLeft : "النوم", @<NxtIcon Name="moon" />)
-        {
-            OnClick = EventCallback.Factory.Create(this, CycleSleepTimer), On = sleepMinutes > 0,
-            Note = sleepMinutes > 0 ? "حتى يتوقف البث" : "مؤقت إيقاف البث"
-        },
-        new("previous", "المحطة السابقة", @<NxtIcon Name="skip-back" CssClass="is-filled" />) { OnClick = EventCallback.Factory.Create(this, PrevStation), IconOnly = true },
-        new("next", "المحطة التالية", @<NxtIcon Name="skip-forward" CssClass="is-filled" />) { OnClick = EventCallback.Factory.Create(this, NextStation), IconOnly = true },
-        new("stations", "المحطات", @<NxtIcon Name="radio" />) { OnClick = EventCallback.Factory.Create(this, ToggleStationsSheet), OpensDialog = true }
-    ];
-
-    private bool isOffline;
-    // The stream was lost because the network went away: play again when it returns. Any pause or station change clears it.
-    private bool resumeWhenOnline;
-    private IJSObjectReference? chromeModule;
-
-    // Audio Player State
-    private readonly string audioElementId = "syrian-radio-audio-" + Guid.NewGuid().ToString("N");
-    private IJSObjectReference? playerModule;
-    private DotNetObjectReference<Index>? dotNetRef;
-    private bool isPlaying;
-    private int volume = 80;
-    private string statusClass = "idle";
-    private string statusText = "جاهز";
-
-    private bool showStationsSheet;
-    private bool showMenu, showUsage;
-    private UsageTime HeardToday => Usage.Log.Sum(UsageService.Today, 1);
-    private static RenderFragment MenuIcon(string name) => @<NxtIcon Name="@name" />;
-
-    // "Now playing" from the stream proxy worker, polled while a supported station plays.
-    private sealed record NowPlayingInfo(string Title, string? Artwork);
-    private NowPlayingInfo? nowPlaying;
-    private string? nowPlayingFor;
-    private System.Threading.Timer? nowPlayingTimer;
+    private bool showStationsSheet, showMenu, showUsage, showInstall;
     private string? shareToastMessage;
     private string whatsappShareUrl = "";
     private System.Threading.Timer? toastTimer;
 
-    private bool showInstall;
+    private string DisplayName => Player.Station?.Name ?? (Player.HasNoise ? "تشويش" : "بين المحطات");
+    private string DisplayFrequency => Player.Station?.DialFrequency ?? Player.Frequency.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+    private string DisplayUnit => Player.Station?.DialUnit ?? "FM";
+    private string StationLine => Player.Station switch
+    {
+        null => !Player.HasNoise ? "لا محطة على هذا التردد" : Player.IsPlaying ? "صوت التشويش يعمل الآن" : "ابحث عن محطة أو استمع لصوت التشويش",
+        { IsLiveStream: true } st => st.Description,
+        { EmbedUrl: null } st => $"اضغط للفتح على الموقع الرسمي لـ {st.Name}",
+        var st => $"استمع من صفحة {st.Name} أدناه"
+    };
+    private bool IsFavorite => Player.Station is { } st && Player.Favorites.Contains(st.Id);
+    private UsageTime HeardToday => Usage.Log.Sum(UsageService.Today, 1);
     private bool HasListened => Usage.Log.Sum(UsageService.Today, null).Heard >= 60;
+
+    private string PlayLabel => !Player.IsLiveStream ? $"فتح البث الرسمي لـ {DisplayName}" : Player.IsPlaying ? "إيقاف مؤقت" : Player.IsFailed ? "إعادة المحاولة" : "تشغيل";
+    private RenderFragment PlayIcon => !Player.IsLiveStream ? @<NxtIcon Name="external-link" />
+        : Player.IsFailed ? @<NxtIcon Name="refresh" />
+        : @<NxtIcon Name="@(Player.IsPlaying ? "pause" : "play")" CssClass="is-filled" />;
+    private static RenderFragment MenuIcon(string name) => @<NxtIcon Name="@name" />;
+
+    private IReadOnlyList<NxtNavTab> PlayerBar =>
+    [
+        new("sleep", Player.SleepMinutes > 0 ? Player.SleepLeft : "النوم", @<NxtIcon Name="moon" />)
+        {
+            OnClick = EventCallback.Factory.Create(this, Player.CycleSleepTimer), On = Player.SleepMinutes > 0,
+            Note = Player.SleepMinutes > 0 ? "حتى يتوقف البث" : "مؤقت إيقاف البث"
+        },
+        new("previous", "المحطة السابقة", @<NxtIcon Name="skip-back" CssClass="is-filled" />) { OnClick = EventCallback.Factory.Create(this, () => Player.StepAsync(-1)), IconOnly = true },
+        new("next", "المحطة التالية", @<NxtIcon Name="skip-forward" CssClass="is-filled" />) { OnClick = EventCallback.Factory.Create(this, () => Player.StepAsync(1)), IconOnly = true },
+        new("stations", "المحطات", @<NxtIcon Name="radio" />) { OnClick = EventCallback.Factory.Create(this, ToggleStationsSheet), OpensDialog = true }
+    ];
 
     protected override async Task OnInitializedAsync()
     {
+        Player.Changed += Refresh;
         Usage.Changed += Refresh;
         Install.Changed += Refresh;
         await Profile.LoadAsync();
         await Install.LoadAsync();
     }
 
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? Player.AttachHomeAsync() : Task.CompletedTask;
+
     private void Refresh() => InvokeAsync(StateHasChanged);
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private async Task PlayOrOpen()
     {
-        if (!firstRender) return;
-
-        try
-        {
-            if (int.TryParse(await Store.GetAsync(VolumeKey), out var savedVolume)) volume = Math.Clamp(savedVolume, 0, 100);
-            playerModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/radioPlayer.js");
-            dotNetRef = DotNetObjectReference.Create(this);
-            await playerModule.InvokeVoidAsync("init", audioElementId, dotNetRef);
-            await playerModule.InvokeVoidAsync("initTuner", "tuner-viewport", "tuner-track", dotNetRef, TunerScale.BaseMhz, TunerScale.MaxMhz, TunerScale.PxPerMhz);
-            await playerModule.InvokeVoidAsync("setVolume", volume / 100.0);
-            await playerModule.InvokeVoidAsync("updateTunerPosition", currentFrequency);
-            favorites = (await Store.GetAsync(FavoritesKey) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
-            var requested = RadioStations.Find(StationId) ?? RadioStations.Find(await Store.GetAsync(StationKey));
-            if (requested is not null && requested != CurrentStation)
-                await ChangeFrequencyAndStation(requested.Frequency, updateTunerJs: true);
-            else
-                StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error initializing radio player: " + ex.Message);
-        }
-
-        try
-        {
-            chromeModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/homeChrome.js");
-            await chromeModule.InvokeVoidAsync("init", dotNetRef);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error initializing network status: " + ex.Message);
-        }
+        if (Player.IsLiveStream) await Player.ToggleAsync();
+        else if (!string.IsNullOrEmpty(Player.Station?.Href)) await JS.InvokeVoidAsync("open", Player.Station.Href, "_blank");
     }
 
-    private async Task TogglePlay()
-    {
-        if (playerModule is null) return;
-        if (!IsLiveStream) return; // External station
+    private Task OnVolumeChanged(ChangeEventArgs e) => int.TryParse(e.Value?.ToString(), out var volume) ? Player.SetVolumeAsync(volume) : Task.CompletedTask;
 
-        if (isPlaying)
-        {
-            await playerModule.InvokeVoidAsync("pause");
-            await playerModule.InvokeVoidAsync("stopStatic");
-            isPlaying = false;
-            resumeWhenOnline = false;
-            SetStatus("paused", "متوقف مؤقتاً");
-        }
-        else
-        {
-            isPlaying = true;
-            if (currentIndex.HasValue)
-            {
-                var st = Stations[currentIndex.Value];
-                nativeFailed.Remove(st.Id);
-                SetStatus("buffering", "جارٍ الاتصال...");
-                await playerModule.InvokeVoidAsync("play", st.StreamUrl, st.UseProxy);
-            }
-            else
-            {
-                SetStatus("live", "تشويش");
-                await playerModule.InvokeVoidAsync("playStatic", volume / 100.0);
-            }
-        }
-        UpdateNowPlayingPolling();
-    }
+    private Task OnSliderInput(ChangeEventArgs e) =>
+        double.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var frequency) ? Player.TuneAsync(frequency) : Task.CompletedTask;
 
-    private Task PlayOrOpen() => IsLiveStream ? TogglePlay() : OpenExternalStation();
-
-    private async Task OpenExternalStation()
-    {
-        if (string.IsNullOrEmpty(CurrentStation?.Href)) return;
-        await JS.InvokeVoidAsync("open", CurrentStation.Href, "_blank");
-    }
-
-    private async Task OnVolumeChanged(ChangeEventArgs e)
-    {
-        if (playerModule is null) return;
-        if (int.TryParse(e.Value?.ToString(), out var v))
-        {
-            volume = v;
-            await playerModule.InvokeVoidAsync("setVolume", volume / 100.0);
-            await Store.SetAsync(VolumeKey, volume.ToString());
-        }
-    }
-
-    [JSInvokable] public Task MediaPlay() => InvokeAsync(async () => { if (!isPlaying) await TogglePlay(); StateHasChanged(); });
-    [JSInvokable] public Task MediaPause() => InvokeAsync(async () => { resumeWhenOnline = false; if (isPlaying) await TogglePlay(); StateHasChanged(); });
-    // Lock screen and headphones: only stations that play here, so a website-only one doesn't end the listening.
-    [JSInvokable] public Task MediaNext() => InvokeAsync(() => StepStation(1, liveOnly: true));
-    [JSInvokable] public Task MediaPrevious() => InvokeAsync(() => StepStation(-1, liveOnly: true));
-
-    [JSInvokable]
-    public void OnEmbedTimeout()
-    {
-        embedFailed = true;
-        StateHasChanged();
-    }
-
-    [JSInvokable]
-    public void OnStatusChanged(string status)
-    {
-        switch (status)
-        {
-            case "live":
-                isPlaying = true;
-                SetStatus("live", "على الهواء");
-                break;
-            case "buffering":
-                SetStatus("buffering", "جارٍ التحميل...");
-                break;
-            case "paused":
-                isPlaying = false;
-                resumeWhenOnline = false;
-                SetStatus("paused", "متوقف");
-                break;
-            case "error":
-                isPlaying = false;
-                if (isOffline) resumeWhenOnline = true;
-                SetStatus("error", "انقطع البث");
-                if (CurrentStation is { EmbedUrl: not null } failed && nativeFailed.Add(failed.Id))
-                {
-                    embedFailed = false;
-                    _ = playerModule?.InvokeVoidAsync("watchEmbed", embedFrameId, dotNetRef, 8000).AsTask();
-                }
-                break;
-        }
-        UpdateNowPlayingPolling();
-        StateHasChanged();
-    }
-
-    private void SetStatus(string cls, string text)
-    {
-        statusClass = cls;
-        statusText = text;
-    }
-
-    private void PrevStation() => StepStation(-1);
-
-    private void NextStation() => StepStation(1);
-
-    private void StepStation(int step, bool liveOnly = false)
-    {
-        var index = currentIndex ?? (step > 0 ? -1 : 0);
-        for (var tried = 0; tried < Stations.Count; tried++)
-        {
-            index = (index + step + Stations.Count) % Stations.Count;
-            if (!liveOnly || Stations[index].IsLiveStream) break;
-        }
-        _ = ChangeFrequencyAndStation(Stations[index].Frequency, updateTunerJs: true);
-    }
-
-    private void OnSliderInput(ChangeEventArgs e)
-    {
-        if (double.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var freq))
-        {
-            _ = ChangeFrequencyAndStation(freq, updateTunerJs: true);
-        }
-    }
-
-    private void TuneToMhz(int mhz)
-    {
-        _ = ChangeFrequencyAndStation(mhz, updateTunerJs: true);
-    }
-
-    [JSInvokable]
-    public async Task OnTunerScrolled(double freq)
-    {
-        await ChangeFrequencyAndStation(freq, updateTunerJs: false);
-    }
-
-    [JSInvokable]
-    public async Task OnTunerReleased(double freq)
-    {
-        var closestIdx = -1;
-        var minDiff = double.MaxValue;
-        for (int i = 0; i < Stations.Count; i++)
-        {
-            var diff = Math.Abs(Stations[i].Frequency - freq);
-            if (diff < 0.25)
-            {
-                if (diff < minDiff)
-                {
-                    minDiff = diff;
-                    closestIdx = i;
-                }
-            }
-        }
-
-        if (closestIdx != -1)
-        {
-            await ChangeFrequencyAndStation(Stations[closestIdx].Frequency, updateTunerJs: true);
-        }
-    }
-
-    private async Task ChangeFrequencyAndStation(double newFreq, bool updateTunerJs = true)
-    {
-        currentFrequency = Math.Round(newFreq, 1);
-        
-        int? nextIndex = null;
-        for (int i = 0; i < Stations.Count; i++)
-        {
-            if (Math.Abs(Stations[i].Frequency - currentFrequency) < 0.25)
-            {
-                nextIndex = i;
-                currentFrequency = Stations[i].Frequency;
-                break;
-            }
-        }
-
-        if (currentIndex != nextIndex)
-        {
-            currentIndex = nextIndex;
-            await HandleStationChanged();
-        }
-
-        if (updateTunerJs && playerModule is not null)
-        {
-            try
-            {
-                await playerModule.InvokeVoidAsync("updateTunerPosition", currentFrequency);
-            }
-            catch { }
-        }
-        
-        StateHasChanged();
-    }
-
-    private async Task HandleStationChanged()
-    {
-        if (playerModule is null) return;
-
-        embedFailed = false;
-        resumeWhenOnline = false;
-        if (CurrentStation is { } now)
-        {
-            _ = Store.SetAsync(StationKey, now.Id);
-            try { await playerModule.InvokeVoidAsync("setMediaSession", now.Name, "راديو سوريا", now.Logo, dotNetRef); } catch { }
-        }
-        if (ShowEmbed)
-        {
-            try { await playerModule.InvokeVoidAsync("watchEmbed", embedFrameId, dotNetRef, 8000); } catch { }
-        }
-
-        if (currentIndex.HasValue)
-        {
-            var st = Stations[currentIndex.Value];
-            if (!isPlaying || !st.IsLiveStream) await playerModule.InvokeVoidAsync("stopStatic");
-            if (isPlaying)
-            {
-                if (st.IsLiveStream)
-                {
-                    // Like turning the dial of a real radio, while the new station loads.
-                    await playerModule.InvokeVoidAsync("playStaticBriefly", volume / 100.0, 0.5);
-                    SetStatus("buffering", "جارٍ الاتصال...");
-                    await playerModule.InvokeVoidAsync("play", st.StreamUrl, st.UseProxy);
-                }
-                else
-                {
-                    _ = playerModule.InvokeVoidAsync("pause");
-                    isPlaying = false;
-                    SetStatus("idle", "جاهز");
-                }
-            }
-            else
-            {
-                _ = playerModule.InvokeVoidAsync("pause");
-                SetStatus("idle", "جاهز");
-            }
-        }
-        else
-        {
-            _ = playerModule.InvokeVoidAsync("pause");
-            if (isPlaying)
-            {
-                SetStatus("live", "تشويش");
-                await playerModule.InvokeVoidAsync("playStatic", volume / 100.0);
-            }
-            else
-            {
-                SetStatus("idle", "جاهز");
-                await playerModule.InvokeVoidAsync("stopStatic");
-            }
-        }
-        UpdateNowPlayingPolling();
-    }
-
-    private Task ToggleCurrentFavorite() => CurrentStation is { } st ? ToggleFavorite(st.Id) : Task.CompletedTask;
-
-    private async Task ToggleFavorite(string id)
-    {
-        if (!favorites.Remove(id)) favorites.Add(id);
-        await Store.SetAsync(FavoritesKey, string.Join(',', favorites));
-    }
-
-    private void CycleSleepTimer()
-    {
-        sleepMinutes = sleepMinutes switch { 0 => 15, 15 => 30, 30 => 60, _ => 0 };
-        sleepTimer?.Dispose();
-        sleepTimer = null;
-        if (sleepMinutes == 0) return;
-        sleepEndsAt = DateTime.UtcNow.AddMinutes(sleepMinutes);
-        // Wakes up each time the shown minute changes, and at the end.
-        var timer = sleepTimer = new System.Threading.Timer(me => InvokeAsync(() => OnSleepTick(me!)));
-        timer.Change(SleepTimerText.UntilNextMinute(sleepEndsAt - DateTime.UtcNow), System.Threading.Timeout.InfiniteTimeSpan);
-    }
-
-    private async Task OnSleepTick(object timer)
-    {
-        if (timer != sleepTimer) return;   // changed or switched off while this tick was on its way
-        var left = sleepEndsAt - DateTime.UtcNow;
-        if (left > TimeSpan.Zero)
-        {
-            sleepTimer.Change(SleepTimerText.UntilNextMinute(left), System.Threading.Timeout.InfiniteTimeSpan);
-        }
-        else
-        {
-            sleepMinutes = 0;
-            resumeWhenOnline = false;
-            if (isPlaying) await TogglePlay();
-        }
-        StateHasChanged();
-    }
+    private Task ToggleCurrentFavorite() => Player.Station is { } st ? Player.ToggleFavoriteAsync(st.Id) : Task.CompletedTask;
 
     private void ToggleStationsSheet() => showStationsSheet = !showStationsSheet;
 
-    private void SelectStationFromSheet(int index)
+    private Task PlayFromSheet(int index)
     {
         showStationsSheet = false;
-        _ = ChangeFrequencyAndStation(Stations[index].Frequency, updateTunerJs: true);
+        return Player.PlayAsync(index);
     }
-
-    // Network: resume when a stream dropped because the connection went away (or play was tapped without one).
-    [JSInvokable]
-    public Task OnNetworkChanged(bool online) => InvokeAsync(async () =>
-    {
-        isOffline = !online;
-        if (isOffline && (isPlaying || IsFailed) && CurrentStation is { IsLiveStream: true }) resumeWhenOnline = true;
-        if (online && resumeWhenOnline)
-        {
-            resumeWhenOnline = false;
-            if (!isPlaying && CurrentStation is { IsLiveStream: true }) await TogglePlay();
-        }
-        StateHasChanged();
-    });
-
-    // Installed-app shortcuts ("/?station=…") when the app is already open (launch_handler: focus-existing).
-    [JSInvokable]
-    public Task LaunchStation(string stationId) => InvokeAsync(async () =>
-    {
-        if (RadioStations.Find(stationId) is { } st && st != CurrentStation)
-            await ChangeFrequencyAndStation(st.Frequency, updateTunerJs: true);
-        showStationsSheet = false;
-        StateHasChanged();
-    });
-
-    // Poll the current station's title while it plays; stop (and forget it) on pause, error or station change.
-    private void UpdateNowPlayingPolling()
-    {
-        Usage.Listen(IsOnAir ? CurrentStation!.Id : null);
-        var want = isPlaying && CurrentStation is { IsLiveStream: true, HasNowPlaying: true } st ? st.Id : null;
-        if (want == nowPlayingFor) return;
-
-        nowPlayingTimer?.Dispose();
-        nowPlayingTimer = null;
-        nowPlayingFor = want;
-        if (nowPlaying is not null)
-        {
-            nowPlaying = null;
-            _ = UpdateMediaSessionAsync();
-        }
-        if (want is null) return;
-
-        nowPlayingTimer = new System.Threading.Timer(_ => InvokeAsync(() => RefreshNowPlayingAsync(want)),
-            null, TimeSpan.Zero, TimeSpan.FromSeconds(30));
-    }
-
-    private async Task RefreshNowPlayingAsync(string stationId)
-    {
-        if (playerModule is null || nowPlayingFor != stationId) return;
-        NowPlayingInfo? info = null;
-        try { info = await playerModule.InvokeAsync<NowPlayingInfo?>("fetchNowPlaying", stationId); } catch { }
-        if (nowPlayingFor != stationId || info == nowPlaying) return;
-
-        nowPlaying = info;
-        await UpdateMediaSessionAsync();
-        StateHasChanged();
-    }
-
-    // Lock screen: the song as the title and the station as the artist when known.
-    private async Task UpdateMediaSessionAsync()
-    {
-        if (playerModule is null || CurrentStation is not { } st) return;
-        try
-        {
-            if (nowPlaying is { } np)
-                await playerModule.InvokeVoidAsync("setMediaSession", np.Title, st.Name, np.Artwork ?? st.Logo, dotNetRef);
-            else
-                await playerModule.InvokeVoidAsync("setMediaSession", st.Name, "راديو سوريا", st.Logo, dotNetRef);
-        }
-        catch { }
-    }
-
-    private sealed record ShareResult(bool Success, string Method);
 
     private async Task OnShareClicked()
     {
         var shareText = $"اسمع هالمحطة معي: {DisplayName}";
         // The link opens the app on this station (read from ?station= at start).
-        var shareUrl = "https://syrian-radio.pages.dev/" + (CurrentStation is { } st ? $"?station={st.Id}" : "");
+        var shareUrl = "https://syrian-radio.pages.dev/" + (Player.Station is { } st ? $"?station={st.Id}" : "");
         var shareTitle = $"{DisplayName} - راديو سوريا";
 
         whatsappShareUrl = $"https://api.whatsapp.com/send?text={Uri.EscapeDataString(shareText + " " + shareUrl)}";
 
-        if (playerModule is not null)
+        try
         {
-            try
-            {
-                var res = await playerModule.InvokeAsync<ShareResult>("shareStation", shareTitle, shareText, shareUrl);
-                if (res.Success && res.Method == "clipboard")
-                {
-                    ShowToast("تم نسخ رابط المحطة للحافظة!");
-                }
-                else if (!res.Success)
-                {
-                    ShowToast("شارك عبر واتساب بنقرة واحدة:");
-                }
-            }
-            catch
-            {
-                ShowToast("شارك عبر واتساب بنقرة واحدة:");
-            }
+            var res = await Player.ShareAsync(shareTitle, shareText, shareUrl);
+            if (!res.Success) ShowToast("شارك عبر واتساب بنقرة واحدة:");
+            else if (res.Method == "clipboard") ShowToast("تم نسخ رابط المحطة للحافظة!");
+        }
+        catch (JSException)
+        {
+            ShowToast("شارك عبر واتساب بنقرة واحدة:");
         }
     }
 
@@ -723,35 +279,13 @@
         }, null, 5000, System.Threading.Timeout.Infinite);
     }
 
+    // The radio goes on; only what belongs to this page is taken down.
     public async ValueTask DisposeAsync()
     {
+        Player.Changed -= Refresh;
         Usage.Changed -= Refresh;
         Install.Changed -= Refresh;
-        Usage.Listen(null);
         toastTimer?.Dispose();
-        sleepTimer?.Dispose();
-        nowPlayingTimer?.Dispose();
-
-        if (chromeModule is not null)
-        {
-            try
-            {
-                await chromeModule.InvokeVoidAsync("dispose");
-                await chromeModule.DisposeAsync();
-            }
-            catch (JSDisconnectedException) { }
-        }
-
-        if (playerModule is not null)
-        {
-            try
-            {
-                await playerModule.InvokeVoidAsync("dispose");
-                await playerModule.DisposeAsync();
-            }
-            catch (JSDisconnectedException) { }
-        }
-
-        dotNetRef?.Dispose();
+        await Player.DetachHomeAsync();
     }
 }

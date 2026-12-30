@@ -23,5 +23,7 @@ builder.Services.AddScoped<IAiFallback, DemoAssistant>();
 builder.Services.AddScoped<UsageService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<InstallService>();
+builder.Services.AddScoped<SongService>();
+builder.Services.AddScoped<RadioPlayer>();
 
 await builder.Build().RunAsync();
