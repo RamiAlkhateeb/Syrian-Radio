@@ -1,54 +1,39 @@
 @page "/install"
+@implements IDisposable
+@inject InstallService Install
 
-<PageTitle>طريقة تثبيت التطبيق - راديو سوريا</PageTitle>
+<PageTitle>تثبيت التطبيق على آيفون - راديو سوريا</PageTitle>
 
-<main class="install-page" lang="ar" dir="rtl">
-    <div class="install-header">
-        <a class="back-link" href="settings"><NxtIcon Name="chevron-right" /> رجوع للإعدادات</a>
-        <h1 class="install-title">إضافة التطبيق إلى الشاشة الرئيسية</h1>
-        <p class="install-subtitle">استمع إلى محطاتك المفضلة بنقرة واحدة من شاشة هاتفك الرئيسية بدون الحاجة لفتح المتصفح في كل مرة.</p>
-
-        <!-- Platform Switcher Tabs -->
-        <NxtSegmented TValue="string" CssClass="install-tabs" Label="اختر نوع جهازك" Value="@platform" ValueChanged="SetPlatform"
-                      Options="@([("ios", "آيفون (Safari)"), ("android", "أندرويد (Chrome)")])">
-            <OptionIcon Context="value"><NxtIcon Name="@(value == "ios" ? "apple" : "bot")" /></OptionIcon>
-        </NxtSegmented>
+<div class="nxt-page">
+    <NxtPageHeader Icon="smartphone" Title="تثبيت على آيفون" Subtitle="بملء الشاشة، ومحطاتك على بُعد نقرة" BackHref="/" BackLabel="رجوع" />
+    <div class="nxt-settings-sections">
+        <NxtCard CssClass="nxt-settings-card install-card">
+            @if (ready)
+            {
+                <h2>@InstallSteps.Heading(Install.Place)</h2>
+                <InstallSteps />
+            }
+        </NxtCard>
+        @if (Install.CanAsk)
+        {
+            <NxtCard CssClass="nxt-settings-card install-here">
+                <p>هذا الجهاز ليس آيفون، ويمكنك التثبيت عليه بنقرة واحدة.</p>
+                <button type="button" class="nxt-button nxt-button-accent" @onclick="Install.AskAsync">تثبيت على هذا الجهاز</button>
+            </NxtCard>
+        }
     </div>
-
-    <div class="install-card">
-        <NxtInstallCarousel Slides="@(platform == "ios" ? IosSlides : AndroidSlides)" @bind-Current="step" StepLabel="@(n => $"الخطوة {n}")"
-                            FinishText="ابدأ الاستماع الآن" FinishHref="/">
-            <Progress Context="n">الخطوة <strong>@n</strong> من 3</Progress>
-            <BackIcon><NxtIcon Name="chevron-right" /></BackIcon>
-            <NextIcon><NxtIcon Name="chevron-left" /></NextIcon>
-            <FinishIcon><NxtIcon Name="headphones" /></FinishIcon>
-        </NxtInstallCarousel>
-    </div>
-</main>
+</div>
 
 @code {
-    private string platform = "ios";
-    private int step;
+    private bool ready;
 
-    private static readonly NxtInstallCarousel.Slide[] IosSlides =
-    [
-        new("افتح قائمة المشاركة في Safari", "img/step%201.jpg", "فتح قائمة المشاركة في Safari", "الخطوة 1",
-            "تأكد من فتح الموقع في متصفح Safari، ثم اضغط على زر المشاركة (Share ⎘) في أسفل شاشة المتصفح."),
-        new("اختر «إضافة إلى الشاشة الرئيسية»", "img/step%202.jpg", "اختيار إضافة إلى الشاشة الرئيسية", "الخطوة 2",
-            "اسحب قائمة المشاركة لأعلى واختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen ➕)."),
-        new("اضغط «إضافة» لتأكيد التثبيت", "img/step%203.jpg", "تأكيد إضافة التطبيق إلى الشاشة الرئيسية", "الخطوة 3",
-            "اضغط على زر «إضافة» (Add) في أعلى الزاوية، وسيظهر رمز التطبيق مباشرة على شاشة هاتفك الرئيسية.")
-    ];
+    protected override async Task OnInitializedAsync()
+    {
+        Install.Changed += Refresh;
+        await Install.LoadAsync();
+        ready = true;
+    }
 
-    private static readonly NxtInstallCarousel.Slide[] AndroidSlides =
-    [
-        new("افتح قائمة المتصفح", "img/install-android.jpg", "قائمة خيارات متصفح Chrome", "الخطوة 1",
-            "في متصفح Google Chrome أو Samsung Internet، اضغط على زر القائمة (⋮ النقاط الثلاث) في أعلى أو أسفل الشاشة."),
-        new("اختر «تثبيت التطبيق»", "img/install-android.jpg", "اختيار خيار تثبيت التطبيق", "الخطوة 2",
-            "من القائمة، اضغط على خيار «تثبيت التطبيق» (Install App) أو «إضافة إلى الشاشة الرئيسية» (Add to Home Screen)."),
-        new("تأكيد التثبيت على الشاشة الرئيسية", "img/install-android.jpg", "تأكيد إضافة التطبيق على أندرويد", "الخطوة 3",
-            "اضغط على «تثبيت» في النافذة المنبثقة، وسيتم إضافة تطبيق راديو سوريا إلى قائمة تطبيقاتك فوراً.")
-    ];
-
-    private void SetPlatform(string value) => (platform, step) = (value, 0);
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Install.Changed -= Refresh;
 }

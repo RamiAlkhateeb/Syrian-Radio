@@ -4,38 +4,22 @@
 @inject LocalStore Store
 @inject UsageService Usage
 @inject ProfileService Profile
+@inject InstallService Install
 
 <PageTitle>راديو سوريا - البث المباشر</PageTitle>
 
 <main class="ios-radio-screen" lang="ar" dir="rtl">
-    <div class="ios-radio-container">
-        <!-- As in the family apps: your picture opens the menu, and the ring on the other side how much you listened. -->
-        <header class="ios-radio-top">
-            <NxtProfileButton id="profile-button" Label="القائمة" Open="showMenu" Src="@Profile.Photo" Name="@Profile.Name" OnClick="() => showMenu = true" />
-            <div class="ios-radio-top-middle">
-            <div class="ios-brand-badge">
-                <span class="ios-live-indicator @(IsOnAir ? "active" : "")"></span>
-                <span>راديو سوريا</span>
-            </div>
-            @if (!IsLiveStream)
-            {
-                <span class="ios-status-pill external">محطة خارجية</span>
-            }
-            else if (isOffline)
-            {
-                <span class="ios-status-pill error">غير متصل</span>
-            }
-            else
-            {
-                <span class="ios-status-pill @statusClass">@statusText</span>
-            }
-            </div>
-            <button type="button" id="usage-button" class="usage-button" aria-haspopup="dialog" aria-expanded="@(showUsage ? "true" : "false")"
-                    aria-label="@($"استماعك اليوم: {DurationText.Of(HeardToday.Heard)}")" @onclick="() => showUsage = true">
-                <UsageRing Time="HeardToday" />
-            </button>
-        </header>
+    <!-- As in the family apps: your picture opens the menu, today's date, and the ring for how much you listened. -->
+    <header class="ios-radio-top">
+        <NxtProfileButton id="profile-button" Label="القائمة" Open="showMenu" Src="@Profile.Photo" Name="@Profile.Name" OnClick="() => showMenu = true" />
+        <p class="ios-radio-date"><strong>@ArabicDate.Weekday(UsageService.Today)</strong><span>@ArabicDate.DayAndMonth(UsageService.Today)</span></p>
+        <button type="button" id="usage-button" class="usage-button" aria-haspopup="dialog" aria-expanded="@(showUsage ? "true" : "false")"
+                aria-label="@($"استماعك اليوم: {DurationText.Of(HeardToday.Heard)}")" @onclick="() => showUsage = true">
+            <UsageRing Time="HeardToday" />
+        </button>
+    </header>
 
+    <div class="ios-radio-container">
         @if (isOffline)
         {
             <div class="offline-banner" role="status">
@@ -46,6 +30,18 @@
 
         <!-- Main Display: Logo, Frequency + Station Name -->
         <section class="ios-station-display @(ShowEmbed ? "compact" : "")">
+            @if (!IsLiveStream)
+            {
+                <span class="ios-status-pill external">محطة خارجية</span>
+            }
+            else if (isOffline)
+            {
+                <span class="ios-status-pill error">غير متصل</span>
+            }
+            else
+            {
+                <span class="ios-status-pill @statusClass">@if (IsOnAir) { <i class="ios-live-indicator"></i> }@statusText</span>
+            }
             <span class="ios-station-logo">
                 @if (CurrentStation is { } shown) { <img src="@shown.Logo" alt="" /> } else { <NxtIcon Name="radio" /> }
             </span>
@@ -127,6 +123,17 @@
         </section>
     </div>
 
+    @if (Install.IsOffered(HasListened))
+    {
+        <NxtOfferCard CssClass="install-offer" TitleId="install-offer-title" Image="img/icon-192.png" Title="راديو سوريا على بُعد نقرة"
+                      Text="أضفه إلى شاشة آيفون الرئيسية ليفتح بملء الشاشة.">
+            <Actions>
+                <button type="button" class="nxt-button nxt-button-accent" aria-haspopup="dialog" @onclick="() => showInstall = true">أرني الطريقة</button>
+                <button type="button" class="nxt-button nxt-button-secondary" @onclick="Install.RefuseAsync">ليس الآن</button>
+            </Actions>
+        </NxtOfferCard>
+    }
+
     <!-- The player bar. Media controls are not mirrored in RTL: previous on the left, next on the right. -->
     <NxtBottomNav Tabs="PlayerBar" Label="التحكم بالبث" role="group" dir="ltr" CssClass="@(IsFailed ? "is-failed" : "")"
                   ActionLabel="@PlayLabel" ActionIcon="PlayIcon" OnAction="PlayOrOpen" ActionOpensDialog="false" />
@@ -161,9 +168,12 @@
     <ShareToast Message="@shareToastMessage" WhatsappUrl="@whatsappShareUrl" />
 }
 
-@if (showIosOnboarding)
+@* A sheet, not the /install page: leaving Home would stop the radio. *@
+@if (showInstall)
 {
-    <IosOnboarding OnDismiss="DismissIosOnboarding" />
+    <NxtBottomSheet IsOpen="true" Title="@InstallSteps.Heading(Install.Place)" CloseLabel="إغلاق" Focus="" OnDismiss="() => showInstall = false">
+        <InstallSteps />
+    </NxtBottomSheet>
 }
 
 @code {
@@ -253,17 +263,18 @@
     private string whatsappShareUrl = "";
     private System.Threading.Timer? toastTimer;
 
-    // iOS Onboarding
-    private IJSObjectReference? onboardingModule;
-    private bool showIosOnboarding;
+    private bool showInstall;
+    private bool HasListened => Usage.Log.Sum(UsageService.Today, null).Heard >= 60;
 
     protected override async Task OnInitializedAsync()
     {
-        Usage.Changed += OnUsageChanged;
+        Usage.Changed += Refresh;
+        Install.Changed += Refresh;
         await Profile.LoadAsync();
+        await Install.LoadAsync();
     }
 
-    private void OnUsageChanged() => InvokeAsync(StateHasChanged);
+    private void Refresh() => InvokeAsync(StateHasChanged);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -298,17 +309,6 @@
         catch (Exception ex)
         {
             Console.WriteLine("Error initializing network status: " + ex.Message);
-        }
-
-        try
-        {
-            onboardingModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/iosOnboarding.js");
-            showIosOnboarding = await onboardingModule.InvokeAsync<bool>("claimFirstVisit");
-            if (showIosOnboarding) StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error checking onboarding: " + ex.Message);
         }
     }
 
@@ -524,11 +524,13 @@
         if (currentIndex.HasValue)
         {
             var st = Stations[currentIndex.Value];
-            await playerModule.InvokeVoidAsync("stopStatic");
+            if (!isPlaying || !st.IsLiveStream) await playerModule.InvokeVoidAsync("stopStatic");
             if (isPlaying)
             {
                 if (st.IsLiveStream)
                 {
+                    // Like turning the dial of a real radio, while the new station loads.
+                    await playerModule.InvokeVoidAsync("playStaticBriefly", volume / 100.0, 0.5);
                     SetStatus("buffering", "جارٍ الاتصال...");
                     await playerModule.InvokeVoidAsync("play", st.StreamUrl, st.UseProxy);
                 }
@@ -721,11 +723,10 @@
         }, null, 5000, System.Threading.Timeout.Infinite);
     }
 
-    private void DismissIosOnboarding() => showIosOnboarding = false;
-
     public async ValueTask DisposeAsync()
     {
-        Usage.Changed -= OnUsageChanged;
+        Usage.Changed -= Refresh;
+        Install.Changed -= Refresh;
         Usage.Listen(null);
         toastTimer?.Dispose();
         sleepTimer?.Dispose();
@@ -747,15 +748,6 @@
             {
                 await playerModule.InvokeVoidAsync("dispose");
                 await playerModule.DisposeAsync();
-            }
-            catch (JSDisconnectedException) { }
-        }
-
-        if (onboardingModule is not null)
-        {
-            try
-            {
-                await onboardingModule.DisposeAsync();
             }
             catch (JSDisconnectedException) { }
         }
