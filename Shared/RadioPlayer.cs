@@ -256,6 +256,10 @@ public sealed class RadioPlayer(IJSRuntime js, LocalStore store, UsageService us
     /// <summary>The dial is dragged: its picture is already where the finger is.</summary>
     [JSInvokable] public Task OnTunerScrolled(double frequency) => TuneAsync(frequency, movesDial: false);
 
+    /// <summary>A tap on the dial: the station by that spot, or the frequency itself.</summary>
+    [JSInvokable]
+    public Task OnTunerTapped(double frequency) => TuneAsync(RadioStations.Near(frequency, 0.8) is { } near ? Stations[near].Frequency : frequency);
+
     [JSInvokable]
     public Task OnTunerReleased(double frequency) =>
         RadioStations.Near(frequency) is { } near ? TuneAsync(Stations[near].Frequency) : Task.CompletedTask;
@@ -334,9 +338,10 @@ public sealed class RadioPlayer(IJSRuntime js, LocalStore store, UsageService us
 
     // ----- Sleep timer -----
 
-    public void CycleSleepTimer()
+    /// <summary>Stops the radio after this many minutes; 0 switches the timer off.</summary>
+    public void SetSleepTimer(int minutes)
     {
-        SleepMinutes = SleepMinutes switch { 0 => 15, 15 => 30, 30 => 60, _ => 0 };
+        SleepMinutes = minutes;
         sleepTimer?.Dispose();
         sleepTimer = null;
         if (SleepMinutes > 0)

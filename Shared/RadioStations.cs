@@ -133,10 +133,10 @@ public static class RadioStations
     }
 
     /// <summary>The station heard at this frequency; null for none.</summary>
-    public static int? Near(double frequency)
+    public static int? Near(double frequency, double within = 0.25)
     {
         for (var i = 0; i < All.Count; i++)
-            if (Math.Abs(All[i].Frequency - frequency) < 0.25) return i;
+            if (Math.Abs(All[i].Frequency - frequency) < within) return i;
         return null;
     }
 

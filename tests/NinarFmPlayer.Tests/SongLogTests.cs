@@ -94,5 +94,8 @@ public class StationOrderTests
     public void Finds_the_station_nearby(double frequency, string id) => Assert.Equal(At(id), RadioStations.Near(frequency));
 
     [Fact]
+    public void A_tap_on_the_dial_reaches_further() => Assert.Equal(At("damascus"), RadioStations.Near(94.5, within: 0.8));
+
+    [Fact]
     public void Finds_nothing_between_stations() => Assert.Null(RadioStations.Near(94.5));
 }

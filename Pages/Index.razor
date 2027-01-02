@@ -8,7 +8,7 @@
 
 <PageTitle>راديو سوريا - البث المباشر</PageTitle>
 
-<main class="ios-radio-screen" lang="ar" dir="rtl">
+<main class="ios-radio-screen" lang="ar" dir="rtl" style="--tint:@Tint">
     <!-- As in the family apps: your picture opens the menu, today's date, and the ring for how much you listened. -->
     <header class="ios-radio-top">
         <NxtProfileButton id="profile-button" Label="القائمة" Open="showMenu" Src="@Profile.Photo" Name="@Profile.Name" OnClick="() => showMenu = true" />
@@ -19,17 +19,22 @@
         </button>
     </header>
 
-    <div class="ios-radio-container" id="@RadioPlayer.CardId">
-        @if (Player.IsOffline)
-        {
-            <div class="offline-banner" role="status">
-                <NxtIcon Name="cloud-off" />
-                <span><strong>لا يوجد اتصال بالإنترنت.</strong> ستعمل المحطات عند عودة الاتصال.</span>
-            </div>
-        }
+    @if (Player.IsOffline)
+    {
+        <div class="offline-banner" role="status">
+            <NxtIcon Name="cloud-off" />
+            <span><strong>لا يوجد اتصال بالإنترنت.</strong> ستعمل المحطات عند عودة الاتصال.</span>
+        </div>
+    }
 
-        <!-- Main Display: Logo, Frequency + Station Name -->
-        <section class="ios-station-display @(Player.ShowsEmbed ? "compact" : "")">
+    <div class="ios-radio-container" id="@RadioPlayer.CardId">
+        <canvas class="station-snow" width="130" height="150" aria-hidden="true"></canvas>
+
+        <div class="station-bar">
+            <NxtIconButton OnClick="ToggleCurrentFavorite" Disabled="Player.Station is null"
+                           Label="@(IsFavorite ? $"إزالة {DisplayName} من المفضلة" : $"إضافة {DisplayName} إلى المفضلة")">
+                <NxtIcon Name="star" CssClass="@(IsFavorite ? "is-filled" : "")" />
+            </NxtIconButton>
             @if (!Player.IsLiveStream)
             {
                 <span class="ios-status-pill external">محطة خارجية</span>
@@ -40,19 +45,19 @@
             }
             else
             {
-                <span class="ios-status-pill @Player.Status">@if (Player.IsOnAir) { <i class="ios-live-indicator"></i> }@Player.StatusText</span>
+                <span class="ios-status-pill @Player.Status">@if (Player.IsOnAir) { <i class="ios-live-indicator"></i> }@Player.StatusText
+                    @if (Player.SleepMinutes > 0) { <span class="ios-sleep-left"><NxtIcon Name="moon" /> @Player.SleepLeft</span> }
+                </span>
             }
+            <NxtIconButton OnClick="() => showStationMenu = true" Label="المزيد" aria-haspopup="dialog"><NxtIcon Name="more-vertical" /></NxtIconButton>
+        </div>
+
+        <!-- Main display: logo, station name, one line -->
+        <section class="ios-station-display @(Player.ShowsEmbed ? "compact" : "")">
             <span class="ios-station-logo">
                 @if (Player.Station is { } shown) { <img src="@shown.Logo" alt="" /> } else { <NxtIcon Name="radio" /> }
             </span>
-            <div class="ios-station-main">
-                <div class="ios-frequency-wrap" dir="ltr">
-                    <span class="ios-frequency-val">@DisplayFrequency</span>
-                    <span class="ios-frequency-unit">@DisplayUnit</span>
-                </div>
-
-                <h1 class="ios-station-title">@DisplayName</h1>
-            </div>
+            <h1 class="ios-station-title">@DisplayName</h1>
 
             <!-- One line for whatever matters now: what went wrong, the song, or what this station is. -->
             <div class="ios-station-line @(Player.IsFailed ? "is-error" : "")" aria-live="polite">
@@ -76,21 +81,7 @@
             </div>
         </section>
 
-        <nav class="ios-toolbar" aria-label="أدوات الراديو">
-            <NxtIconButton OnClick="ToggleCurrentFavorite" Disabled="Player.Station is null" CssClass="@(IsFavorite ? "is-fav" : "")"
-                           Label="@(IsFavorite ? $"إزالة {DisplayName} من المفضلة" : $"إضافة {DisplayName} إلى المفضلة")">
-                <NxtIcon Name="star" CssClass="@(IsFavorite ? "is-filled" : "")" />
-            </NxtIconButton>
-            <NxtIconButton Href="ai" Label="المساعد الذكي"><NxtIcon Name="sparkles" /></NxtIconButton>
-            <NxtIconButton OnClick="OnShareClicked" Label="مشاركة التطبيق"><NxtIcon Name="share" /></NxtIconButton>
-            @if (Player.Station is { } site && !string.IsNullOrEmpty(site.Href))
-            {
-                <NxtIconButton Href="@site.Href" target="_blank" rel="noopener noreferrer" Label="@($"زيارة موقع {site.Name}")"><NxtIcon Name="globe" /></NxtIconButton>
-            }
-        </nav>
-
-        <TunerScale Stations="RadioPlayer.Stations" Frequency="Player.Frequency" Hidden="Player.ShowsEmbed" OnAir="Player.IsOnAir"
-                    OnTuneToMhz="mhz => Player.TuneAsync(mhz)" OnSliderInput="OnSliderInput" />
+        <TunerScale Stations="RadioPlayer.Stations" Frequency="Player.Frequency" Label="@DisplayFrequency" Hidden="Player.ShowsEmbed" OnSliderInput="OnSliderInput" />
 
         @if (Player.ShowsEmbed)
         {
@@ -109,21 +100,9 @@
                 <a class="ios-embed-open" href="@Player.Station.Href" target="_blank" rel="noopener noreferrer">فتح الموقع في صفحة جديدة <NxtIcon Name="external-link" /></a>
             </section>
         }
-
-        <section class="ios-controls-section">
-            <div class="ios-volume-container" dir="ltr">
-                <span class="ios-vol-icon min"><NxtIcon Name="volume-1" /></span>
-                <input type="range"
-                       class="ios-volume-slider"
-                       min="0"
-                       max="100"
-                       value="@Player.Volume"
-                       aria-label="مستوى الصوت"
-                       @oninput="OnVolumeChanged" />
-                <span class="ios-vol-icon max"><NxtIcon Name="volume-2" /></span>
-            </div>
-        </section>
     </div>
+
+    <StationsRow Stations="RadioPlayer.Stations" Order="Player.Order" CurrentIndex="Player.CurrentIndex" Favorites="Player.Favorites" OnPlay="Player.PlayAsync" />
 
     @if (Install.IsOffered(HasListened))
     {
@@ -146,6 +125,7 @@
     <nav>
         <NxtMenuItem Text="معلوماتي" Href="me" Icon="@MenuIcon("user")" />
         <NxtMenuItem Text="أغانٍ سمعتها" Href="songs" Icon="@MenuIcon("headphones")" />
+        <NxtMenuItem Text="المساعد الذكي" Href="ai" Icon="@MenuIcon("sparkles")" />
         <NxtMenuItem Text="الإعدادات" Href="settings" Icon="@MenuIcon("settings")" />
         <NxtMenuItem Text="تثبيت التطبيق" Href="install" Icon="@MenuIcon("smartphone")" />
         <hr />
@@ -157,10 +137,25 @@
     <UsagePanel />
 </NxtPopover>
 
-@if (showStationsSheet)
+@if (showStationMenu)
 {
-    <StationsSheet Stations="RadioPlayer.Stations" Order="Player.Order" CurrentIndex="Player.CurrentIndex" Favorites="Player.Favorites" NowPlayingTitle="@Player.NowPlaying?.Title"
-                   OnClose="ToggleStationsSheet" OnSelect="PlayFromSheet" OnToggleFavorite="Player.ToggleFavoriteAsync" />
+    <NxtBottomSheet IsOpen="true" Title="@DisplayName" CloseLabel="إغلاق" Focus="" CssClass="station-menu" OnDismiss="CloseStationMenu">
+        <NxtMenuItem Text="شارك المحطة" Icon="@MenuIcon("share")" OnClick="ShareFromMenu" />
+        @if (Player.Station is { Href: not "" } site)
+        {
+            <NxtMenuItem Text="موقع المحطة" Href="@site.Href" Icon="@MenuIcon("globe")" />
+        }
+        <div class="station-menu-row">
+            <p><NxtIcon Name="moon" /> مؤقت النوم @if (Player.SleepMinutes > 0) { <small>يتوقف البث بعد @Player.SleepLeft</small> }</p>
+            <NxtSegmented TValue="int" Label="مؤقت النوم" Value="Player.SleepMinutes" ValueChanged="Player.SetSleepTimer"
+                          Options="@([(0, "بدون"), (15, "15 د"), (30, "30 د"), (60, "ساعة")])" />
+        </div>
+        <!-- An iPhone leaves the volume to its own buttons, so the row is hidden there (app.css). -->
+        <div class="station-menu-row is-volume">
+            <p><NxtIcon Name="volume-2" /> مستوى الصوت</p>
+            <input type="range" dir="ltr" class="ios-volume-slider" min="0" max="100" value="@Player.Volume" aria-label="مستوى الصوت" @oninput="OnVolumeChanged" />
+        </div>
+    </NxtBottomSheet>
 }
 
 @if (!string.IsNullOrEmpty(shareToastMessage))
@@ -176,14 +171,15 @@
 }
 
 @code {
-    private bool showStationsSheet, showMenu, showUsage, showInstall;
+    private bool showStationMenu, showMenu, showUsage, showInstall;
     private string? shareToastMessage;
     private string whatsappShareUrl = "";
     private System.Threading.Timer? toastTimer;
 
     private string DisplayName => Player.Station?.Name ?? (Player.HasNoise ? "تشويش" : "بين المحطات");
     private string DisplayFrequency => Player.Station?.DialFrequency ?? Player.Frequency.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
-    private string DisplayUnit => Player.Station?.DialUnit ?? "FM";
+    // Grey like the noise between two stations.
+    private string Tint => Player.Station?.Tint ?? "#67616a";
     private string StationLine => Player.Station switch
     {
         null => !Player.HasNoise ? "لا محطة على هذا التردد" : Player.IsPlaying ? "صوت التشويش يعمل الآن" : "ابحث عن محطة أو استمع لصوت التشويش",
@@ -203,14 +199,8 @@
 
     private IReadOnlyList<NxtNavTab> PlayerBar =>
     [
-        new("sleep", Player.SleepMinutes > 0 ? Player.SleepLeft : "النوم", @<NxtIcon Name="moon" />)
-        {
-            OnClick = EventCallback.Factory.Create(this, Player.CycleSleepTimer), On = Player.SleepMinutes > 0,
-            Note = Player.SleepMinutes > 0 ? "حتى يتوقف البث" : "مؤقت إيقاف البث"
-        },
         new("previous", "المحطة السابقة", @<NxtIcon Name="skip-back" CssClass="is-filled" />) { OnClick = EventCallback.Factory.Create(this, () => Player.StepAsync(-1)), IconOnly = true },
-        new("next", "المحطة التالية", @<NxtIcon Name="skip-forward" CssClass="is-filled" />) { OnClick = EventCallback.Factory.Create(this, () => Player.StepAsync(1)), IconOnly = true },
-        new("stations", "المحطات", @<NxtIcon Name="radio" />) { OnClick = EventCallback.Factory.Create(this, ToggleStationsSheet), OpensDialog = true }
+        new("next", "المحطة التالية", @<NxtIcon Name="skip-forward" CssClass="is-filled" />) { OnClick = EventCallback.Factory.Create(this, () => Player.StepAsync(1)), IconOnly = true }
     ];
 
     protected override async Task OnInitializedAsync()
@@ -239,12 +229,12 @@
 
     private Task ToggleCurrentFavorite() => Player.Station is { } st ? Player.ToggleFavoriteAsync(st.Id) : Task.CompletedTask;
 
-    private void ToggleStationsSheet() => showStationsSheet = !showStationsSheet;
+    private void CloseStationMenu() => showStationMenu = false;
 
-    private Task PlayFromSheet(int index)
+    private Task ShareFromMenu()
     {
-        showStationsSheet = false;
-        return Player.PlayAsync(index);
+        CloseStationMenu();
+        return OnShareClicked();
     }
 
     private async Task OnShareClicked()

@@ -193,9 +193,12 @@ html, body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 22px;
-    margin-block: 20px auto;
-    padding: 18px 20px 20px;
+    gap: 20px;
+    box-sizing: border-box;
+    min-height: min(500px, 100dvh - 330px);
+    margin-block: 18px;
+    padding-top: 54px;
+    overflow: hidden;
     border-radius: 32px;
     background: var(--nxt-card);
     box-shadow: 0 16px 48px rgba(0, 0, 0, .08), 0 0 0 1px rgba(0, 0, 0, .04);
@@ -236,7 +239,8 @@ html, body {
 .boot-lines i { display: block; width: 40%; height: 12px; border-radius: 6px; }
 .boot-freq i:nth-child(1) { width: 62%; height: 30px; border-radius: 10px; }
 .boot-freq i:nth-child(2) { width: 30%; height: 14px; }
-.boot-row { display: flex; align-items: center; justify-content: center; gap: 30px; }
+.boot-row { display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; width: min(100%, 390px); padding-top: 4px; }
+.boot-row i { width: clamp(50px, 15vw, 58px); aspect-ratio: 1; border-radius: 19px; }
 .boot-tile { display: block; border-radius: 14px; }
 .boot-station { width: 100px; height: 100px; border-radius: 26px; }
 .boot-player {
@@ -247,7 +251,7 @@ html, body {
     margin-inline: auto;
     border-radius: var(--nxt-nav-radius);
 }
-.boot-tuner { width: calc(100% + 40px); height: 64px; border-radius: 0; }
+.boot-tuner { width: 100%; height: 104px; margin-top: auto; border-radius: 0; }
 .boot-dot { width: 32px; height: 32px; border-radius: 50%; flex: none; }
 
 @keyframes bootShimmer {
@@ -278,39 +282,26 @@ html, body {
    Full player: station display, FM tuner, controls (styled for the dark tinted sheet below)
    ========================================================================== */
 
+/* On the station's colour, so everything in the card is white. */
 .ios-status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin-bottom: 12px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 3px 10px;
+    gap: 7px;
+    padding: 3px 11px;
     border-radius: 12px;
-    background: var(--nxt-inset);
-    color: var(--nxt-text-2);
+    font-size: .88rem;
+    font-weight: 600;
+    color: #fff;
 }
 
-.ios-status-pill.live {
-    background: rgba(52, 199, 89, 0.12);
-    color: #248a3d;
-}
-
-:root[data-theme="dark"] .ios-status-pill.live { color: #5fdc80; }
-
-.ios-status-pill.buffering {
-    background: rgba(var(--accent-rgb), 0.12);
-    color: var(--brand-red-bright);
-    animation: pulse 1s infinite;
-}
-
-.ios-status-pill.external {
-    background: var(--nxt-inset);
-    color: var(--nxt-text-2);
-}
+.ios-status-pill.buffering { animation: pulse 1s infinite; }
+.ios-status-pill.error { background: rgba(0, 0, 0, .32); }
+.ios-sleep-left { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 4px; font-weight: 500; }
+.ios-sleep-left .nxt-icon { width: 14px; height: 14px; }
 
 /* Station Display: Logo, Frequency + Title, one line */
 .ios-station-display {
+    margin-block: auto;
     text-align: center;
     display: flex;
     flex-direction: column;
@@ -336,49 +327,14 @@ html, body {
 /* Between two stations */
 .ios-station-logo .nxt-icon { width: 44px; height: 44px; color: #77777c; }
 
-.ios-frequency-wrap {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    line-height: 1;
-    margin-top: 2px;
-}
-
-.ios-station-main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: center;
-    column-gap: 14px;
-    row-gap: 2px;
-}
-
-.ios-frequency-val {
-    font-size: clamp(1.7rem, 7.5vw, 2.1rem);
-    font-weight: 300;
-    letter-spacing: -0.02em;
-    color: var(--nxt-text);
-    font-variant-numeric: tabular-nums;
-}
-
-.ios-frequency-unit {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--nxt-text);
-    margin-left: 6px;
-    letter-spacing: 0.02em;
-}
-
 .ios-station-title {
-    font-size: clamp(1.7rem, 7.5vw, 2.1rem);
+    font-size: clamp(1.7rem, 7.5vw, 2rem);
     font-weight: 600;
-    line-height: 1;
-    color: var(--nxt-text);
+    line-height: 1.25;
     margin: 0;
 }
 
 /* Stations shown through an embedded page: shrink the header so the card stays about the same height. */
-.ios-station-display.compact .ios-frequency-val,
 .ios-station-display.compact .ios-station-title {
     font-size: 1.25rem;
     font-weight: 600;
@@ -393,26 +349,20 @@ html, body {
     border-radius: 20px;
 }
 
-.ios-station-display.compact .ios-frequency-unit {
-    font-size: 0.8rem;
-    margin-left: 4px;
-}
-
 /* FM Frequency Tuner Scale */
 .ios-tuner-section {
     position: relative;
-    margin: 4px -20px;
+    height: 104px;
     overflow: hidden;
+    background: rgba(0, 0, 0, .2);
 }
 
 .ios-tuner-section.is-hidden { display: none; }
 
 .ios-embed-section {
     position: relative;
-    margin: 4px -20px;
-    background: var(--nxt-inset);
-    border-top: 1px solid var(--nxt-border);
-    border-bottom: 1px solid var(--nxt-border);
+    text-align: center;
+    background: rgba(0, 0, 0, .2);
 }
 
 .ios-embed-frame {
@@ -431,8 +381,7 @@ html, body {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    background: var(--nxt-inset);
-    color: var(--nxt-text-2);
+    background: var(--deeper);
     font-size: 0.9rem;
     text-align: center;
 }
@@ -452,178 +401,100 @@ html, body {
     text-align: center;
     font-weight: 600;
     font-size: 0.9rem;
-    color: var(--brand-red-bright);
+    color: inherit;
     text-decoration: none;
 }
 
 .ios-tuner-viewport {
-    height: 76px;
-    background: var(--nxt-inset);
-    border-top: 1px solid var(--nxt-border);
-    border-bottom: 1px solid var(--nxt-border);
-    position: relative;
+    position: absolute;
+    inset: 0;
     overflow: hidden;
     cursor: grab;
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
 }
 
-.ios-tuner-viewport.is-dragging {
-    cursor: grabbing;
+.ios-tuner-viewport.is-dragging { cursor: grabbing; }
+
+.ios-tuner-track {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: flex;
+    height: 100%;
+    transition: transform .4s cubic-bezier(.16, 1, .3, 1);
+    will-change: transform;
 }
+
+.ios-tuner-track.dragging { transition: none !important; }
+
+/* One MHz: a line for each .2, longer for the whole number it is named after. */
+.ios-tuner-unit {
+    flex: none;
+    position: relative;
+    width: 46px;
+    margin-left: -1px;
+    margin-right: 1px;
+    background:
+        linear-gradient(rgba(255, 255, 255, .8) 0 0) 0 calc(100% - 14px) / 2px 26px no-repeat,
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .42) 0 2px, transparent 2px 9.2px) 0 calc(100% - 14px) / 100% 13px no-repeat;
+}
+
+.ios-tuner-unit b {
+    position: absolute;
+    bottom: 46px;
+    left: 1px;
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    opacity: .85;
+}
+
+.ios-tuner-station {
+    position: absolute;
+    top: 9px;
+    transform: translateX(-50%);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Under the needle's frequency */
+.is-near b,
+.ios-tuner-station.is-near { opacity: 0; }
 
 .ios-tuner-needle {
     position: absolute;
-    top: 0;
+    top: 38px;
     bottom: 0;
     left: 50%;
-    width: 3px;
-    margin-left: -1.5px;
-    background: var(--brand-red-bright);
-    z-index: 10;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 4px 4px 0 0;
+    background: #fff;
     pointer-events: none;
-    border-radius: 1px;
 }
 
-/* On air: the needle glows and a small equalizer bounces below the frequency numbers. */
-.ios-tuner-section.on-air .ios-tuner-needle {
-    animation: needleGlow 1.8s ease-in-out infinite;
-}
-
-@keyframes needleGlow {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0); }
-    50% { box-shadow: 0 0 10px 2px rgba(var(--accent-rgb), 0.55); }
-}
-
-.ios-tuner-eq {
+.ios-tuner-now {
     position: absolute;
+    top: 7px;
     left: 50%;
-    bottom: 0;
     transform: translateX(-50%);
-    height: 26px;
-    display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    padding: 0 6px 8px;
-    z-index: 11;
-    pointer-events: none;
-    background: var(--nxt-inset);
-}
-
-.ios-tuner-eq i {
-    width: 3px;
-    height: 100%;
-    border-radius: 2px;
-    background: var(--brand-red-bright);
-    transform-origin: bottom;
-    animation: eqBounce 1s ease-in-out infinite;
-}
-
-.ios-tuner-eq i:nth-child(1) { animation-duration: 0.9s; animation-delay: -0.2s; }
-.ios-tuner-eq i:nth-child(2) { animation-duration: 1.15s; animation-delay: -0.55s; }
-.ios-tuner-eq i:nth-child(3) { animation-duration: 0.8s; animation-delay: -0.35s; }
-.ios-tuner-eq i:nth-child(4) { animation-duration: 1.05s; animation-delay: -0.75s; }
-.ios-tuner-eq i:nth-child(5) { animation-duration: 0.95s; animation-delay: -0.1s; }
-
-@keyframes eqBounce {
-    0%, 100% { transform: scaleY(0.25); }
-    50% { transform: scaleY(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .ios-tuner-section.on-air .ios-tuner-needle,
-    .ios-tuner-eq i {
-        animation: none;
-    }
-
-    .ios-tuner-section.on-air .ios-tuner-needle { box-shadow: 0 0 8px 1px rgba(var(--accent-rgb), 0.45); }
-    .ios-tuner-eq i { transform: scaleY(0.6); }
-    .ios-tuner-eq i:nth-child(2n) { transform: scaleY(0.9); }
-}
-
-.ios-tuner-track {
-    height: 100%;
-    display: flex;
-    align-items: flex-start;
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: transform;
-    touch-action: pan-y;
-}
-
-.ios-tuner-track.dragging {
-    transition: none !important;
-}
-
-.ios-tuner-unit {
-    width: 70px;
-    flex-shrink: 0;
-    height: 100%;
-    position: relative;
-    cursor: pointer;
-    user-select: none;
-}
-
-.ios-tuner-unit.station-mark .ios-tuner-num {
-    color: var(--nxt-text);
-    font-weight: 700;
-}
-
-.ios-tuner-mark {
-    background: var(--nxt-text-2);
-    border-radius: 1px;
-    position: absolute;
-}
-
-.ios-tuner-mark.major {
-    top: 0;
-    left: 0;
-    width: 1.5px;
-    height: 26px;
-}
-
-.ios-tuner-mark.med {
-    top: 0;
-    width: 1.5px;
-    height: 16px;
-}
-
-.ios-tuner-mark.minor {
-    top: 0;
-    width: 1px;
-    height: 10px;
-    background: var(--nxt-border);
-}
-
-.ios-tuner-num {
-    position: absolute;
-    top: 30px;
-    left: 3px;
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-    color: var(--nxt-text-2);
+    padding: 2px 12px;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--deeper);
+    font-size: 1.1rem;
     font-weight: 600;
-    line-height: 1;
-}
-
-.ios-tuner-subticks {
-    position: absolute;
-    inset: 0;
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
     pointer-events: none;
 }
-
-.ios-tuner-subticks .ios-tuner-mark:nth-child(1) { left: 10%; }
-.ios-tuner-subticks .ios-tuner-mark:nth-child(2) { left: 20%; }
-.ios-tuner-subticks .ios-tuner-mark:nth-child(3) { left: 30%; }
-.ios-tuner-subticks .ios-tuner-mark:nth-child(4) { left: 40%; }
-.ios-tuner-subticks .ios-tuner-mark:nth-child(5) { left: 50%; }
-.ios-tuner-subticks .ios-tuner-mark:nth-child(6) { left: 60%; }
-.ios-tuner-subticks .ios-tuner-mark:nth-child(7) { left: 70%; }
-.ios-tuner-subticks .ios-tuner-mark:nth-child(8) { left: 80%; }
-.ios-tuner-subticks .ios-tuner-mark:nth-child(9) { left: 90%; }
 
 .ios-tuner-slider {
     position: absolute;
@@ -636,33 +507,10 @@ html, body {
     margin: 0;
 }
 
-/* Audio Player Controls */
-.ios-controls-section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    margin-top: 2px;
-}
-
-/* Volume Control Bar */
-.ios-volume-container {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 88%;
-    max-width: 300px;
-    color: var(--nxt-text-2);
-    margin-top: 4px;
-}
-
-.ios-vol-icon {
-    flex-shrink: 0;
-    color: var(--nxt-text-2);
-}
-
+/* Volume, in the card's menu */
 .ios-volume-slider {
-    flex: 1;
+    width: 100%;
+    margin: 9px 0;
     -webkit-appearance: none;
     appearance: none;
     height: 4px;
@@ -698,20 +546,17 @@ html, body {
     cursor: pointer;
 }
 
-/* The player bar (NxtBottomNav): sleep timer, previous, play, next, stations */
+/* The player bar (NxtBottomNav): previous, play, next */
 :root {
     --nxt-nav-h: 74px;
     --nxt-nav-pad: 6px;
-    --nxt-nav-max: 390px;   /* as wide as the card */
+    --nxt-nav-max: 264px;
     --nxt-nav-glass: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(250, 250, 253, .34));
     --nxt-nav-filter: blur(16px) saturate(1.9);
     --nxt-nav-edge: rgba(255, 255, 255, .9);
     --nxt-nav-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 12px 30px rgba(0, 0, 0, .18), inset 0 1px 1px var(--nxt-nav-edge);
     --nxt-nav-ink: #55555a;
     --nxt-nav-ink-on: var(--nxt-accent);
-    --nxt-nav-size: 13px;
-    --nxt-nav-line: 1.25;
-    --nxt-nav-tab-gap: 2px;
     --nxt-nav-tab-radius: 18px;
     --nxt-nav-action-ink: #fff;
     --nxt-nav-action-shadow: 0 4px 12px rgba(var(--nxt-accent-rgb), .35);
@@ -767,7 +612,7 @@ html, body {
 
 /* Sideways the finger changes the station (initSwipe), up and down it scrolls. */
 .ios-radio-container { touch-action: pan-y; }
-.ios-now-playing { display: grid; justify-items: center; gap: 2px; color: inherit; text-decoration: none; }
+.ios-now-playing { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 48px; color: inherit; text-decoration: none; }
 
 /* The install offer (NxtOfferCard) and guide */
 .install-offer { width: min(100%, 390px); box-shadow: 0 0 0 1px var(--nxt-border); }
@@ -779,9 +624,9 @@ html, body {
 /* What floats above the page (messages) stays clear of the bar. */
 :root:has(.nxt-nav) { --nxt-bottom-nav-h: calc(var(--nxt-nav-h) + 14px); }
 
-.nxt-nav-label { direction: rtl; }   /* the bar itself runs left to right */
 .is-icon-only { color: var(--nxt-text); }
-.nxt-nav-action { align-self: center; }
+.nxt-nav-action { align-self: center; width: 72px; height: 60px; border-radius: 20px; }
+.ios-radio-screen .nxt-nav:not(.is-failed) { --nxt-nav-action: var(--play); --nxt-nav-action-shadow: none; }
 
 /* The stream gave up: the middle button tries again. */
 .nxt-nav.is-failed {
@@ -825,15 +670,19 @@ html, body {
 }
 
 /* ==========================================================================
-   Home: one receiver card (frequency, toolbar, tuner, controls) and the stations sheet
+   Home: the card in the station's colour (bar, station, dial) and the row of stations
    ========================================================================== */
+/* --tint is the station's own colour (RadioStations); darker for the card, so white words can be read on any of them. */
 .ios-radio-screen {
+    --deep: color-mix(in srgb, var(--tint) 74%, #16060c);
+    --deeper: color-mix(in srgb, var(--tint) 48%, #12050a);
+    --play: var(--deep);
     min-height: 100vh;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 20px;
+    gap: 18px;
     background-color: var(--bg);
     padding: calc(12px + env(safe-area-inset-top, 0px))
              calc(16px + env(safe-area-inset-right, 0px))
@@ -841,25 +690,117 @@ html, body {
              calc(16px + env(safe-area-inset-left, 0px));
 }
 
-.ios-radio-container {
-    width: min(100%, 390px);
-    background: var(--nxt-card);
-    border-radius: 32px;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-    padding: 18px 20px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    position: relative;
-    overflow: hidden;
+:root[data-theme="dark"] .ios-radio-screen {
+    --deep: color-mix(in srgb, var(--tint) 56%, #12060a);
+    --deeper: color-mix(in srgb, var(--tint) 32%, #0e0508);
+    --play: color-mix(in srgb, var(--tint) 74%, #2a1a20);
 }
 
-@media (max-width: 440px) {
-    .ios-radio-container {
-        border-radius: 28px;
-        padding: 16px 16px 18px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
-    }
+.ios-radio-container {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(100%, 390px);
+    min-height: min(500px, 100dvh - 330px);
+    overflow: hidden;
+    border-radius: 32px;
+    background: linear-gradient(175deg, var(--deep), var(--deeper));
+    color: #fff;
+}
+
+.ios-radio-container > * { position: relative; }
+
+/* The star, the status and the menu */
+.station-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 0;
+    --nxt-icon-button-bg: none;
+    --nxt-icon-button-ink: #fff;
+    --nxt-icon-button-hover: rgba(255, 255, 255, .14);
+    --nxt-icon-button-ink-hover: #fff;
+    --nxt-icon-button-icon: 23px;
+    --nxt-icon-button-stroke: 2;
+}
+
+.station-bar .is-filled { fill: currentColor; }
+
+/* The noise as a picture (showSnow in radioPlayer.js), behind the words */
+.ios-radio-container > .station-snow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    mix-blend-mode: screen;
+    image-rendering: pixelated;
+    pointer-events: none;
+    transition: opacity .12s;
+}
+
+.station-snow.is-on { opacity: .13; }
+.station-snow.is-brief { opacity: .42; }
+
+/* Every station */
+.stations-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    width: min(100%, 390px);
+}
+
+.stations-row button {
+    display: grid;
+    justify-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 4px 0;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: var(--nxt-text);
+    font: inherit;
+    font-size: .84rem;
+    font-weight: 500;
+    line-height: 1.3;
+    cursor: pointer;
+}
+
+.stations-row button:focus-visible { outline: 2px solid var(--nxt-accent); }
+.stations-row button:active .stations-row-logo { transform: scale(.94); }
+.stations-row .is-current { font-weight: 700; }
+
+/* White also in dark mode, like the large logo. */
+.stations-row-logo {
+    position: relative;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: clamp(50px, 15vw, 58px);
+    aspect-ratio: 1;
+    padding: 5px;
+    border-radius: 19px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--nxt-border);
+    transition: transform .12s;
+}
+
+.stations-row-logo img { max-width: 100%; max-height: 100%; border-radius: 13px; }
+.is-current .stations-row-logo { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--tint); }
+:root[data-theme="dark"] .is-current .stations-row-logo { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px color-mix(in srgb, var(--tint) 72%, #fff); }
+.stations-row-logo .nxt-icon { position: absolute; top: -6px; right: -6px; box-sizing: border-box; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: #ffc53d; color: #3c2900; fill: currentColor; }
+
+/* The card's menu (NxtBottomSheet) */
+.station-menu .nxt-menu-item { min-height: 52px; padding-inline: 0; font-size: 1.05rem; }
+.station-menu-row { padding: 12px 0; border-top: 1px solid var(--nxt-border); }
+.station-menu .nxt-menu-item + .station-menu-row { margin-top: 6px; }
+.station-menu-row p { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; font-size: 1.05rem; }
+.station-menu-row p .nxt-icon { width: 22px; height: 22px; color: var(--nxt-text-2); }
+.station-menu-row small { margin-inline-start: auto; font-size: .88rem; color: var(--nxt-text-2); }
+
+@supports (-webkit-touch-callout: none) {
+    .station-menu-row.is-volume { display: none; }
 }
 
 /* Top bar, above the card: profile, date, listening */
@@ -927,39 +868,16 @@ html, body {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #34c759;
+    background: #6ff0a0;
     animation: livePulse 1.8s infinite;
 }
 
 @keyframes livePulse {
-    0%, 100% { box-shadow: 0 0 0 2px rgba(52, 199, 89, 0.2); }
-    50% { box-shadow: 0 0 0 6px rgba(52, 199, 89, 0); }
+    0%, 100% { box-shadow: 0 0 0 2px rgba(111, 240, 160, .25); }
+    50% { box-shadow: 0 0 0 6px rgba(111, 240, 160, 0); }
 }
 
-/* Middle toolbar: settings, favourite, assistant, share, website */
-.ios-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(12px, 5vw, 30px);
-    margin: 2px 0 4px;
-}
-
-/* Its buttons (NxtIconButton) */
-.ios-toolbar {
-    --nxt-icon-button-bg: none;
-    --nxt-icon-button-ink: var(--brand-red-bright);
-    --nxt-icon-button-hover: rgba(var(--accent-rgb), 0.08);
-    --nxt-icon-button-ink-hover: var(--brand-red-bright);
-    --nxt-icon-button-icon: 22px;
-    --nxt-icon-button-stroke: 2;
-}
-
-.ios-toolbar .nxt-icon-button:hover:not(:active) { transform: scale(1.08); }
-.ios-toolbar .is-fav { --nxt-icon-button-ink: #d98a00; --nxt-icon-button-ink-hover: #d98a00; }
-:root[data-theme="dark"] .ios-toolbar .is-fav { --nxt-icon-button-ink: #f5a623; --nxt-icon-button-ink-hover: #f5a623; }
-
-/* Stations (NxtBottomSheet) */
+/* Sheets (NxtBottomSheet) */
 .nxt-sheet-backdrop {
     background: rgba(0, 0, 0, 0.42);
     backdrop-filter: blur(4px);
@@ -1001,100 +919,6 @@ html, body {
 .nxt-sheet-close:hover { background: var(--nxt-border); }
 .nxt-sheet-close .nxt-icon { width: 16px; height: 16px; }
 
-.ios-stations-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.ios-station-item {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 14px;
-    border-radius: 16px;
-    background: var(--nxt-inset);
-    border: 1px solid var(--border);
-    cursor: pointer;
-    transition: all 0.18s ease;
-}
-
-.ios-station-item:hover {
-    background: var(--nxt-inset);
-    border-color: rgba(var(--accent-rgb), 0.3);
-}
-
-.ios-station-item.active {
-    background: rgba(var(--accent-rgb), 0.06);
-    border-color: var(--brand-red-bright);
-}
-
-.ios-station-item-logo {
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
-    object-fit: contain;
-    background: #fff;   /* also in dark mode: the logos are drawn for a light background */
-    padding: 4px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-    flex-shrink: 0;
-}
-
-.ios-station-item-info {
-    flex: 1;
-    min-width: 0;
-    text-align: right;
-}
-
-.ios-station-item-title-row {
-    display: flex;
-    flex-wrap: wrap;   /* the frequency goes under a long name instead of under the button */
-    align-items: center;
-    gap: 2px 8px;
-}
-
-.ios-station-item-name {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--nxt-text);
-}
-
-.ios-station-item-badge {
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 6px;
-    background: var(--nxt-border);
-    color: var(--nxt-text-2);
-    white-space: nowrap;
-}
-
-.ios-station-item-desc {
-    font-size: 0.8rem;
-    color: var(--nxt-text-2);
-    display: block;
-    margin-top: 2px;
-}
-
-.ios-item-btn {
-    font-size: 0.82rem;
-    font-weight: 700;
-    padding: 6px 12px;
-    border-radius: 10px;
-    display: inline-block;
-    white-space: nowrap;
-}
-
-.ios-item-btn.live {
-    background: var(--brand-red-bright);
-    color: white;
-}
-
-.ios-item-btn.external {
-    background: var(--nxt-border);
-    color: var(--nxt-text);
-}
-
 .ios-fav-btn {
     background: none;
     border: none;
@@ -1125,18 +949,18 @@ html, body {
     align-content: center;
     justify-items: center;
     gap: 2px;
+    box-sizing: border-box;
     max-width: 100%;
     min-height: 50px;
     margin-top: 6px;
-    font-size: var(--fs-sm);
-    line-height: 1.5;
+    padding-inline: 20px;
+    font-size: var(--fs-md);
+    line-height: 1.45;
     text-align: center;
-    color: var(--nxt-text-2);
 }
 
 .ios-station-line p { max-width: 100%; margin: 0; }
-.ios-station-line.is-error { font-weight: var(--fw-medium); color: #d70015; }
-:root[data-theme="dark"] .ios-station-line.is-error { color: #ff6961; }
+.ios-station-line.is-error { font-weight: var(--fw-semibold); }
 
 .ios-now-playing-label {
     display: inline-flex;
@@ -1144,7 +968,6 @@ html, body {
     gap: 5px;
     font-size: var(--fs-xs);
     font-weight: var(--fw-semibold);
-    color: var(--brand-red-bright);
 }
 
 .ios-now-playing-label .nxt-icon { width: 13px; height: 13px; }
@@ -1154,7 +977,6 @@ html, body {
     font-size: var(--fs-md);
     font-weight: var(--fw-medium);
     line-height: 1.4;
-    color: var(--nxt-text);
     text-align: center;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -1162,39 +984,17 @@ html, body {
     overflow: hidden;
 }
 
-/* Line icons in the card's toolbar, sheet and status */
-.ios-item-btn,
+/* Line icons */
 .ios-embed-open {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
 }
-.ios-item-btn .nxt-icon,
 .ios-embed-open .nxt-icon { width: 15px; height: 15px; }
 .ios-fav-btn { display: grid; place-items: center; }
 .ios-fav-btn .nxt-icon { width: 22px; height: 22px; }
 .ios-fav-btn.on .nxt-icon { fill: currentColor; }
-.ios-station-item-badge { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ios-station-item-name { white-space: nowrap; }
-.ios-station-item-info { min-width: 0; }
-.ios-station-item:focus-visible,
-.ios-station-item-main:focus-visible { outline: 2px solid var(--brand-red-bright); outline-offset: 2px; }
-.ios-station-item-main {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex: 1;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: right;
-    cursor: pointer;
-}
-
 /* Installed desktop app with the title bar hidden (display_override: window-controls-overlay): a strip in its place
    to drag the window by, and every page starts below it, clear of the window buttons. */
 @media (display-mode: window-controls-overlay) {
@@ -1221,7 +1021,8 @@ html, body {
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    margin: 4px 0 14px;
+    box-sizing: border-box;
+    width: min(100%, 390px);
     padding: 12px 14px;
     border-radius: 12px;
     border: 1px solid color-mix(in srgb, #d70015 35%, var(--nxt-border));
@@ -1234,12 +1035,6 @@ html, body {
 .offline-banner .nxt-icon { width: 20px; height: 20px; flex: none; margin-top: 1px; color: #d70015; }
 :root[data-theme="dark"] .offline-banner .nxt-icon { color: #ff6961; }
 
-.ios-status-pill.error {
-    background: color-mix(in srgb, #d70015 12%, transparent);
-    color: #d70015;
-}
-:root[data-theme="dark"] .ios-status-pill.error { color: #ff6961; }
-.offline-banner { margin: 0; }
 
 /* Privacy policy page */
 .privacy {
@@ -1284,17 +1079,16 @@ html, body {
 /* Short phones: the whole card above the bar without scrolling. */
 @media (max-height: 740px) {
     .ios-radio-screen { gap: 14px; }
-    .ios-radio-container { gap: 10px; padding-block: 12px 14px; }
-    .ios-status-pill { margin-bottom: 8px; }
+    .ios-radio-container { gap: 4px; }
     .ios-station-logo { width: 84px; height: 84px; margin-bottom: 10px; padding: 7px; border-radius: 22px; }
 }
 
-/* Narrow phones: kept last so it wins over the base rules above. */
-@media (max-width: 370px) {
-    .ios-station-item { gap: 10px; padding: 10px; }
-    .ios-station-item-main { gap: 10px; }
-    .ios-station-item-logo { width: 40px; height: 40px; }
-    .ios-item-btn { padding: 8px; }
-    .ios-item-btn-text { display: none; }
-    .ios-item-btn .nxt-icon { width: 17px; height: 17px; }
+/* The smallest phones */
+@media (max-height: 600px) {
+    :root { --nxt-nav-h: 66px; }
+    .ios-radio-screen { gap: 10px; padding-bottom: calc(var(--nxt-nav-gap) + var(--nxt-nav-h) + 8px); }
+    .nxt-nav-action { height: 52px; }
+    .ios-station-logo { width: 62px; height: 62px; margin-bottom: 4px; padding: 5px; border-radius: 17px; }
+    .ios-station-logo img { border-radius: 12px; }
+    .ios-station-line { min-height: 44px; margin-top: 0; }
 }
