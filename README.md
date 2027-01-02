@@ -18,7 +18,7 @@ Open the `https://localhost:<port>` address printed by the command. Stop the ser
 ## Project structure
 
 - `Pages/Index.razor`: the radio home: one receiver card (frequency, now playing, toolbar, FM tuner, controls, volume, sleep timer, embedded station pages) and the «محطات الراديو» sheet with favourites.
-- `Shared/TunerScale.razor`, `Shared/StationsSheet.razor`, `Shared/ShareToast.razor`: the home page's FM tuner ruler, station sheet and share toast (markup only; the state is in `RadioPlayer`).
+- `Shared/TunerScale.razor`, `Shared/StationsRow.razor`, `Shared/ShareToast.razor`: the home page's FM dial, row of stations and share toast (markup only; the state is in `RadioPlayer`).
 - `Pages/Assistant.razor`: AI song assistant (up to two short questions, then a list of songs to tap, then a YouTube link for the chosen one).
 - `Shared/RadioPlayer.cs`: the radio itself (station, playback, sleep timer, song on air). It lives as long as the app; `Shared/PlayerHost.razor` in the layout holds the audio element and shows the small player on every page but Home. `Pages/Index.razor` only shows it.
 - `Shared/SongService.cs`, `Shared/SongLog.cs`, `Pages/Songs.razor`: the songs heard, from `/now-playing`, only on the device.

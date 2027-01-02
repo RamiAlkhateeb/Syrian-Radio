@@ -1,0 +1,26 @@
+@* Every station, one tap away under the card: the favourites first, in the order of the next and previous buttons, which run
+   from left to right like the bar. *@
+<nav class="stations-row" aria-label="المحطات" dir="ltr">
+    @foreach (var i in Order)
+    {
+        var st = Stations[i];
+        var isCurrent = i == CurrentIndex;
+        <button @key="st.Id" type="button" class="@(isCurrent ? "is-current" : "")" style="--tint:@st.Tint" aria-current="@(isCurrent ? "true" : null)" aria-label="@($"استمع إلى {st.Name}{(Favorites.Contains(st.Id) ? "، من المفضلة" : "")}")"
+                @onclick="() => OnPlay.InvokeAsync(i)">
+            <span class="stations-row-logo">
+                <img src="@st.Logo" alt="" />
+                @if (Favorites.Contains(st.Id)) { <NxtIcon Name="star" CssClass="is-filled" /> }
+            </span>
+            <span>@st.ShortLabel</span>
+        </button>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<RadioStation> Stations { get; set; } = [];
+    /// <summary>Indexes into <see cref="Stations"/> in the order to show them.</summary>
+    [Parameter, EditorRequired] public IEnumerable<int> Order { get; set; } = [];
+    [Parameter] public int? CurrentIndex { get; set; }
+    [Parameter, EditorRequired] public IReadOnlySet<string> Favorites { get; set; } = new HashSet<string>();
+    [Parameter] public EventCallback<int> OnPlay { get; set; }
+}

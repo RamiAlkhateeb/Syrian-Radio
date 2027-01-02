@@ -1,37 +1,21 @@
-@* The FM tuner ruler on the home page. radioPlayer.js (initTuner) drags it by the tuner-viewport/tuner-track ids. *@
+@* The FM dial at the foot of the card, with the stations' names on it. radioPlayer.js (initTuner) drags it, and hears the taps
+   on it, by the tuner-viewport/tuner-track ids. *@
 
-<!-- FM Frequency Tuner Scale -->
-<section class="ios-tuner-section @(Hidden ? "is-hidden" : "") @(OnAir ? "on-air" : "")">
+<section class="ios-tuner-section @(Hidden ? "is-hidden" : "")">
     <div id="tuner-viewport" class="ios-tuner-viewport">
-        <div class="ios-tuner-needle" aria-hidden="true"></div>
-        @if (OnAir)
-        {
-            <div class="ios-tuner-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-        }
-
-        <div id="tuner-track" class="ios-tuner-track" style="transform: translateX(@(OffsetStyle)px);" dir="ltr">
-            @for (int mhz = (int)BaseMhz; mhz <= (int)MaxMhz; mhz++)
+        <div id="tuner-track" class="ios-tuner-track" style="transform: translateX(@Px(BaseMhz - Frequency));" dir="ltr" aria-hidden="true">
+            @for (var mhz = (int)BaseMhz; mhz <= (int)MaxMhz; mhz++)
             {
-                var freqVal = mhz;
-                var isStationNear = Stations.Any(s => Math.Abs(s.Frequency - freqVal) < 0.25 || (int)Math.Round(s.Frequency) == freqVal);
-                <div class="ios-tuner-unit @(isStationNear ? "station-mark" : "")" @onclick="() => OnTuneToMhz.InvokeAsync(freqVal)">
-                    <div class="ios-tuner-mark major"></div>
-                    <span class="ios-tuner-num">@freqVal</span>
-                    <div class="ios-tuner-subticks">
-                        <div class="ios-tuner-mark minor"></div>
-                        <div class="ios-tuner-mark minor"></div>
-                        <div class="ios-tuner-mark minor"></div>
-                        <div class="ios-tuner-mark minor"></div>
-                        <div class="ios-tuner-mark med"></div>
-                        <div class="ios-tuner-mark minor"></div>
-                        <div class="ios-tuner-mark minor"></div>
-                        <div class="ios-tuner-mark minor"></div>
-                        <div class="ios-tuner-mark minor"></div>
-                    </div>
-                </div>
+                <span @key="mhz" class="ios-tuner-unit @(Math.Abs(mhz - Frequency) < .45 ? "is-near" : "")"><b>@mhz</b></span>
+            }
+            @foreach (var st in Stations)
+            {
+                <span @key="st.Id" class="ios-tuner-station @(Math.Abs(st.Frequency - Frequency) < .9 ? "is-near" : "")" style="left: @Px(st.Frequency - BaseMhz)">@st.ShortLabel</span>
             }
         </div>
     </div>
+    <i class="ios-tuner-needle" aria-hidden="true"></i>
+    <span class="ios-tuner-now" aria-hidden="true">@Label</span>
 
     <!-- Invisible range input for accessibility -->
     <input type="range"
@@ -46,19 +30,18 @@
 </section>
 
 @code {
-    // Each 1 MHz = 70px and the scale starts at 86 MHz. The track is centred at 50% in CSS,
-    // so this offset puts the current frequency directly under the needle.
-    public const double PxPerMhz = 70.0;
+    // The scale starts at 86 MHz. The track begins at the middle of the card, so its offset puts the current frequency under the needle.
+    public const double PxPerMhz = 46.0;   // also the width of .ios-tuner-unit
     public const double BaseMhz = 86.0;
     public const double MaxMhz = 106.0;
 
     [Parameter, EditorRequired] public IReadOnlyList<RadioStation> Stations { get; set; } = [];
     [Parameter] public double Frequency { get; set; }
+    /// <summary>The frequency as it is written above the needle.</summary>
+    [Parameter] public string Label { get; set; } = "";
     /// <summary>Hidden while a station's own page is shown in its place.</summary>
     [Parameter] public bool Hidden { get; set; }
-    [Parameter] public bool OnAir { get; set; }
-    [Parameter] public EventCallback<int> OnTuneToMhz { get; set; }
     [Parameter] public EventCallback<ChangeEventArgs> OnSliderInput { get; set; }
 
-    private string OffsetStyle => (-((Frequency - BaseMhz) * PxPerMhz)).ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Px(double mhz) => (mhz * PxPerMhz).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + "px";
 }

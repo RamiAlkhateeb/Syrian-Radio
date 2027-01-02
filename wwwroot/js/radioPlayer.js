@@ -276,6 +276,7 @@ export function playStatic(volumeLevel) {
     staticGain.connect(audioCtx.destination);
     
     staticNode.start();
+    showSnow();
 }
 
 /** The noise between two stations: `seconds` long, faded at its end. It starts anew with every change of station. */
@@ -283,6 +284,7 @@ export function playStaticBriefly(volumeLevel, seconds) {
     stopStatic();
     playStatic(volumeLevel);
     staticIsBrief = true;
+    showSnow();
 
     const node = staticNode;
     const end = audioCtx.currentTime + seconds;
@@ -303,6 +305,33 @@ export function stopStatic() {
         staticGain.disconnect();
         staticGain = null;
     }
+    showSnow();
+}
+
+let snowTimer = null;
+
+/** The noise as a picture behind the card's words, for as long as it is heard: clear between two stations, faint on an empty frequency. */
+function showSnow() {
+    clearInterval(snowTimer);
+    const canvas = document.querySelector(".station-snow");
+    if (!canvas) return;
+    const on = !!staticNode && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    canvas.classList.toggle("is-on", on);
+    canvas.classList.toggle("is-brief", on && staticIsBrief);
+    if (!on) return;
+
+    const pen = canvas.getContext("2d");
+    const picture = pen.createImageData(canvas.width, canvas.height);
+    const dots = new Uint32Array(picture.data.buffer);
+    const draw = () => {
+        for (let i = 0; i < dots.length; i++) {
+            const grey = Math.random() * 256 | 0;
+            dots[i] = 0xff000000 | grey << 16 | grey << 8 | grey;
+        }
+        pen.putImageData(picture, 0, 0);
+    };
+    draw();
+    snowTimer = setInterval(draw, staticIsBrief ? 45 : 110);
 }
 
 let tunerDotNetRef = null;
@@ -310,7 +339,7 @@ let tunerTrack = null;
 let tunerViewport = null;
 let minFrequency = 86.0;
 let maxFrequency = 106.0;
-let pxScale = 70.0;
+let pxScale = 46.0;
 let currentTunerFreq = 89.6;
 let cleanupTunerFn = null;
 
@@ -322,7 +351,7 @@ export function initTuner(viewportId, trackId, dotNetHelper, minF, maxF, pxMhz) 
     tunerDotNetRef = dotNetHelper;
     minFrequency = minF || 86.0;
     maxFrequency = maxF || 106.0;
-    pxScale = pxMhz || 70.0;
+    pxScale = pxMhz || 46.0;
 
     if (!tunerViewport || !tunerTrack) return;
 
@@ -369,8 +398,14 @@ export function initTuner(viewportId, trackId, dotNetHelper, minF, maxF, pxMhz) 
         tunerTrack.classList.remove("dragging");
         tunerViewport.classList.remove("is-dragging");
 
-        if (hasMoved && tunerDotNetRef) {
+        if (!tunerDotNetRef) return;
+        if (hasMoved) {
             tunerDotNetRef.invokeMethodAsync("OnTunerReleased", currentTunerFreq);
+        } else if (e.type === "pointerup") {
+            // The viewport has the pointer, so the names on the dial get no clicks of their own.
+            const box = tunerViewport.getBoundingClientRect();
+            const freq = currentTunerFreq + (e.clientX - box.left - box.width / 2) / pxScale;
+            tunerDotNetRef.invokeMethodAsync("OnTunerTapped", Math.min(maxFrequency, Math.max(minFrequency, freq)));
         }
     }
 
@@ -486,6 +521,7 @@ export function initSwipe(cardId, dotNetHelper) {
 
     const types = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
     for (const [type, listener] of Object.entries(types)) card.addEventListener(type, listener);
+    showSnow();   // Home is back while an empty frequency plays
     cleanupSwipe = () => {
         for (const [type, listener] of Object.entries(types)) card.removeEventListener(type, listener);
         cleanupSwipe = null;
@@ -501,6 +537,7 @@ export function disposeHome() {
     tunerViewport = null;
     tunerTrack = null;
     cleanupSwipe?.();
+    clearInterval(snowTimer);
 }
 
 // The assistant's microphone would hear the radio, so it is silent while someone dictates.
